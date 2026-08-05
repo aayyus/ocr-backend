@@ -35,10 +35,16 @@ const TARGET_WIDTH = 1500;
 // little enough that character strokes survive.
 const DENOISE_SIGMA = 0.8;
 
-// Page segmentation modes worth trying, in order. SINGLE_BLOCK treats the page
-// as one uniform block; AUTO lets Tesseract find columns. Prescriptions come
-// out as a numbered list, which these two disagree about often enough to matter.
-const SEG_MODES = [PSM.SINGLE_BLOCK, PSM.AUTO];
+// Page segmentation modes. AUTO lets Tesseract find columns and wins on the
+// sample prescription; SINGLE_BLOCK treats the page as one uniform block and
+// occasionally does better on a tightly cropped photo.
+//
+// Trying both doubles recognition time. That is cheap locally (~5s total) but
+// expensive on a small shared-CPU host, where one pass measured ~35s and both
+// ~70s -- enough to blow through the app's upload timeout. So the second pass
+// is opt-in via OCR_MULTI_PASS=1 rather than the default.
+const SEG_MODES =
+  process.env.OCR_MULTI_PASS === '1' ? [PSM.AUTO, PSM.SINGLE_BLOCK] : [PSM.AUTO];
 
 let workerPromise = null;
 
