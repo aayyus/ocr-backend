@@ -1,1 +1,93 @@
 # ocr-backend
+
+Express API behind the MediScan app. Reads prescriptions and stores the
+medicines a user saves.
+
+## How a prescription is read
+
+`/upload` has two readers and picks the best one available at runtime.
+
+```
+image ──> vision reader (Claude)          preferred; handles handwriting
+            │  image -> structured medicines in one step
+            │  requires ANTHROPIC_API_KEY
+            │
+            └─ unavailable / failed
+                 ↓
+          Tesseract + spaCy               printed prescriptions only
+             preprocess -> OCR text -> NER -> medicines
+```
+
+The fallback is automatic: with no API key configured the service still works,
+it just cannot read handwriting. Tesseract is trained on printed glyphs and
+produces noise on cursive, which no amount of preprocessing fixes.
+
+### Vision reader
+
+`vision.js`. Sends the image to Claude with a JSON schema, so the response is
+structured medicines rather than prose to parse. Each row carries a
+`confidence` value, and the response flags whether the page was handwritten
+and notes anything that limited legibility.
+
+It is instructed never to guess a drug name it cannot read — look-alike drug
+names are a known source of medication error, so an empty field is safer than
+a plausible invention. **Everything it returns is still meant to be reviewed by
+the user before saving.**
+
+### Tesseract + spaCy fallback
+
+`ocr.js` preprocesses (grayscale, downscale to 1500px, denoise, sharpen) and
+runs Tesseract; `python/predictor.py` then runs the trained spaCy NER model
+with regex filling any gaps.
+
+Preprocessing was chosen by measuring against known tokens on a sample
+prescription, not by intuition:
+
+| pipeline | tokens found | time |
+|---|---|---|
+| raw image | 0/13 | 85.6s |
+| upscale + sharpen | 1/13 | 64.4s |
+| **downscale + blur + sharpen** | **13/13** | **2.2s** |
+
+Upscaling and sharpening amplify the moire in photographs of screens;
+downscaling cancels it.
+
+## Environment
+
+| Variable | Required | Notes |
+|---|---|---|
+| `SECRET_KEY` | yes | JWT signing key. Service exits if unset. |
+| `DB_HOST` / `DB_USER` / `DB_PASSWORD` / `DB_NAME` | yes | MySQL connection |
+| `ANTHROPIC_API_KEY` | no | Enables the vision reader. Without it, printed prescriptions only. |
+| `PYTHON_BIN` | no | Interpreter for the spaCy extractor. Set by the Dockerfile. |
+| `PORT` | no | Defaults to 3000 |
+
+Set secrets in the host's environment settings. `.env` is gitignored and must
+stay that way.
+
+## Deployment
+
+The service is Node but the extractor is Python, so the Node runtime alone
+cannot run it. Use the included `Dockerfile`, which installs both — on Render
+that means setting the service runtime to **Docker**.
+
+## Endpoints
+
+| Method | Path | Auth | Purpose |
+|---|---|---|---|
+| GET | `/health` | — | Liveness; also used to warm a sleeping instance |
+| POST | `/register` | — | Create an account |
+| POST | `/login` | — | Returns a JWT (2h) |
+| GET | `/profile` | JWT | Current user |
+| POST | `/upload` | JWT | Read a prescription image |
+| GET | `/saved-medicines` | JWT | List saved medicines |
+| POST | `/save-medicines` | JWT | Upsert medicines by name |
+| PUT | `/update-medicine/:id` | JWT | Edit one medicine |
+| DELETE | `/delete-medicine/:id` | JWT | Remove one medicine |
+
+## Retraining the NER model
+
+```
+python python/build_dataset.py   # train/dev with disjoint drug vocabularies
+python python/train_ner.py       # trains, scores against the held-out dev set
+```

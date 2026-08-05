@@ -27,6 +27,11 @@ RUN python3 -m venv /opt/venv \
 ENV PYTHON_BIN=/opt/venv/bin/python
 ENV NODE_ENV=production
 
+# ANTHROPIC_API_KEY is deliberately NOT set here -- it is a secret and belongs
+# in the host's environment settings, never in the image. When present, /upload
+# reads prescriptions with the vision model (the only path that handles
+# handwriting); when absent it falls back to Tesseract + spaCy automatically.
+
 COPY . .
 
 EXPOSE 3000

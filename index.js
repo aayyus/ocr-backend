@@ -13,6 +13,7 @@ const jwt = require('jsonwebtoken');              // Token-based authentication
 const cors = require('cors');
 
 const ocr = require('./ocr');
+const vision = require('./vision');
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -213,6 +214,42 @@ app.post('/upload', authenticateToken, (req, res) => {
       if (!meta.width || !meta.height) throw new Error('no dimensions');
     } catch {
       return res.status(400).json({ error: 'Uploaded file is not a readable image' });
+    }
+
+    // Preferred path: a vision model reads the image directly. It handles
+    // handwriting, which Tesseract cannot do at all, and returns structured
+    // medicines without a separate OCR-text step.
+    if (vision.isAvailable()) {
+      const result = await vision.read(req.file.buffer);
+
+      if (result.ok && result.data.isPrescription) {
+        return res.json({
+          ocrText: '',
+          cleanedText: '',
+          medicines: result.data.medicines.map(m => ({
+            name: m.name,
+            dosage: [m.dosage, m.instructions].filter(Boolean).join(' '),
+            duration: m.duration,
+            confidence: m.confidence,
+          })),
+          meta: {
+            reader: 'vision',
+            model: result.model,
+            handwritten: result.data.handwritten,
+            legibilityNote: result.data.legibilityNote,
+            usage: result.usage,
+          },
+        });
+      }
+
+      if (result.ok && !result.data.isPrescription) {
+        return res.status(422).json({
+          error: 'That image does not look like a prescription.',
+        });
+      }
+
+      // Fall through to Tesseract rather than failing the request.
+      console.warn('Vision reader unavailable, falling back to OCR:', result.reason);
     }
 
     try {
