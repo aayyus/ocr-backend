@@ -1,0 +1,800 @@
+{"text": "8) OINT ZINCOVIT 250\t1 Morning, 1/2 Evening 21 Weeks", "entities": [[3, 20, "MEDICINE"], [21, 43, "DOSAGE"], [44, 52, "DURATION"]]}
+{"text": "6) TAB. CLARITHROMYCIN  1 Morning  30 Months", "entities": [[3, 22, "MEDICINE"], [24, 33, "DOSAGE"], [35, 44, "DURATION"]]}
+{"text": "9) CAP DICLOFENAC 200 3 Morning, 1 Afternoon  20 Months", "entities": [[3, 21, "MEDICINE"], [22, 44, "DOSAGE"], [46, 55, "DURATION"]]}
+{"text": "9) TAB. SAL8UTAMOL 40MG 3 Evening, 2 Night 11 Week", "entities": [[3, 23, "MEDICINE"], [24, 42, "DOSAGE"], [43, 50, "DURATION"]]}
+{"text": "7) SYRUP CLOPITAB 5MG\t2 Morning  28 Week (Tot:19 ml)", "entities": [[3, 21, "MEDICINE"], [22, 31, "DOSAGE"], [33, 40, "DURATION"]]}
+{"text": "4) OINT CLARITHROMYCIN 625  1/2 Morning, 1/2 Afternoon  7 Days", "entities": [[3, 26, "MEDICINE"], [28, 54, "DOSAGE"], [56, 62, "DURATION"]]}
+{"text": "4) SYRUP ONDANSETRON 250\t1 Morning (After Meal) 5 Day (Tot:25 Tab)", "entities": [[3, 24, "MEDICINE"], [25, 34, "DOSAGE"], [48, 53, "DURATION"]]}
+{"text": "9) TABLET CLOPITAB 650   1/2 Morning 28 Days (Tot:8 Cap)", "entities": [[3, 22, "MEDICINE"], [25, 36, "DOSAGE"], [37, 44, "DURATION"]]}
+{"text": "1) TAB TRAMADOL 5MG\t1 Evening  23 Month", "entities": [[3, 19, "MEDICINE"], [20, 29, "DOSAGE"], [31, 39, "DURATION"]]}
+{"text": "5) INJ CLARITHROMYCIN 375 1/2 Evening  26 Weeks", "entities": [[3, 25, "MEDICINE"], [26, 37, "DOSAGE"], [39, 47, "DURATION"]]}
+{"text": "7) INJ LOSARTAN 12.5   3 Afternoon, 3 Evening\t14 Month (Tot:35 Cap)", "entities": [[3, 20, "MEDICINE"], [23, 45, "DOSAGE"], [46, 54, "DURATION"]]}
+{"text": "6) TAB PREDNISOLONE 500 1 Morning  6 Day (Tot:25 Tab)", "entities": [[3, 23, "MEDICINE"], [24, 33, "DOSAGE"], [35, 40, "DURATION"]]}
+{"text": "6) OINT LEVOCETIRIZ1NE 625  2 Morning, 3 Evening (After Food)\t5 Weeks", "entities": [[3, 26, "MEDICINE"], [28, 48, "DOSAGE"], [62, 69, "DURATION"]]}
+{"text": "6) TABLET ONDANSETRON 5MG 3 Morning, 1 Afternoon, 1 Evening 9 Week (Tot:44 Cap)", "entities": [[3, 25, "MEDICINE"], [26, 59, "DOSAGE"], [60, 66, "DURATION"]]}
+{"text": "8) INJ. MONOCEF 250 1 Morning  27 Weeks", "entities": [[3, 19, "MEDICINE"], [20, 29, "DOSAGE"], [31, 39, "DURATION"]]}
+{"text": "1) SYRUP RANTAC 1GM\t3 Afternoon (Before Food) 15 Week (Tot:49 Cap)", "entities": [[3, 19, "MEDICINE"], [20, 31, "DOSAGE"], [46, 53, "DURATION"]]}
+{"text": "9) CAP. OMEPRAZOLE 10/SR 1/2 Nigbt\t28 Day", "entities": [[3, 24, "MEDICINE"], [25, 34, "DOSAGE"], [35, 41, "DURATION"]]}
+{"text": "1) OINT RANTAC 40MG   3 Morning, 1 Evening  10 Day", "entities": [[3, 19, "MEDICINE"], [22, 42, "DOSAGE"], [44, 50, "DURATION"]]}
+{"text": "9) CAP LEVOTHYROXINE  1 Morning, 1/2 Afternoon, 1 Night (Before Food)\t7 Week", "entities": [[3, 20, "MEDICINE"], [22, 55, "DOSAGE"], [70, 76, "DURATION"]]}
+{"text": "6) INJ LEVOLIN 250   1/2 Evening (Before Food)  30 Weeks", "entities": [[3, 18, "MEDICINE"], [21, 32, "DOSAGE"], [48, 56, "DURATION"]]}
+{"text": "9) TABLET LEV0CETIRIZINE 625 3 Evening, 3 Night\t24 Months", "entities": [[3, 28, "MEDICINE"], [29, 47, "DOSAGE"], [48, 57, "DURATION"]]}
+{"text": "9) DROPS PREDNISOLONE 200   3 Evening, 3 Night (After Food)\t19 Months (Tot:51 Cap)", "entities": [[3, 25, "MEDICINE"], [28, 46, "DOSAGE"], [60, 69, "DURATION"]]}
+{"text": "7) TABLET ATENOLOL 20MG 1/2 Evening  24 Month", "entities": [[3, 23, "MEDICINE"], [24, 35, "DOSAGE"], [37, 45, "DURATION"]]}
+{"text": "1) DROPS OMEPRAZOLE 500  1/2 Morning (Before Food) 19 Weeks", "entities": [[3, 23, "MEDICINE"], [25, 36, "DOSAGE"], [51, 59, "DURATION"]]}
+{"text": "1) TABLET LEVOCET1R1ZINE 200   2 Afternoon\t23 Days (Tot:12 ml)", "entities": [[3, 28, "MEDICINE"], [31, 42, "DOSAGE"], [43, 50, "DURATION"]]}
+{"text": "9) DROPS ALBENDAZOLE 1GM\t3 Evening (Before Food)\t3 Montbs (Tot:29 Cap)", "entities": [[3, 24, "MEDICINE"], [25, 34, "DOSAGE"], [49, 57, "DURATION"]]}
+{"text": "1) CAPSULE LEVOTHYROXINE 500 1 Afternoon, 1/2 Evening, 1/2 Night 30 Month", "entities": [[3, 28, "MEDICINE"], [29, 64, "DOSAGE"], [65, 73, "DURATION"]]}
+{"text": "7) INJ. PREDNISOLONE 12.5   1/2 Afternoon 29 Week (Tot:27 Tab)", "entities": [[3, 25, "MEDICINE"], [28, 41, "DOSAGE"], [42, 49, "DURATION"]]}
+{"text": "2) CAP. M0NTAIR 250   1/2 Night  22 Days", "entities": [[3, 19, "MEDICINE"], [22, 31, "DOSAGE"], [33, 40, "DURATION"]]}
+{"text": "6) CAP PREDNI5OLONE 500 3 Morning  6 Month (Tot:6 Cap)", "entities": [[3, 23, "MEDICINE"], [24, 33, "DOSAGE"], [35, 42, "DURATION"]]}
+{"text": "4) OINT ONDANSETRON  3 Morning, 1/2 Night\t27 Week (Tot:36 ml)", "entities": [[3, 19, "MEDICINE"], [21, 41, "DOSAGE"], [42, 49, "DURATION"]]}
+{"text": "4) INJ MONOCEF   2 Morning, 3 Afternoon, 1 Evening (After Food) 28 Week (Tot:47 ml)", "entities": [[3, 14, "MEDICINE"], [17, 50, "DOSAGE"], [64, 71, "DURATION"]]}
+{"text": "3) TAB LOSARTAN 6S0\t2 Morning (After Food)  14 Week (Tot:7 ml)", "entities": [[3, 19, "MEDICINE"], [20, 29, "DOSAGE"], [44, 51, "DURATION"]]}
+{"text": "3) TAB. PYRIDOXINE 10MG 3 Evening  12 Week", "entities": [[3, 23, "MEDICINE"], [24, 33, "DOSAGE"], [35, 42, "DURATION"]]}
+{"text": "1) SYP OMEPRAZOLE\t3 Afternoon\t4 Months", "entities": [[3, 17, "MEDICINE"], [18, 29, "DOSAGE"], [30, 38, "DURATION"]]}
+{"text": "5) TAB TAMIFLU 650  2 Evening (After Meal)\t1l Months", "entities": [[3, 18, "MEDICINE"], [20, 29, "DOSAGE"], [43, 52, "DURATION"]]}
+{"text": "9) CAPSULE LEV0THYROXINE 500   3 Morning, 1 Night\t15 Week", "entities": [[3, 28, "MEDICINE"], [31, 49, "DOSAGE"], [50, 57, "DURATION"]]}
+{"text": "2) CAP. ELTROXIN 650  3 Afternoon, 1 Evening, 2 Night (After Meal)\t10 Month (Tot:22 Cap)", "entities": [[3, 20, "MEDICINE"], [22, 53, "DOSAGE"], [67, 75, "DURATION"]]}
+{"text": "8) SYP ELTROXIN  1/2 Morning (After Meal)\t2 Weeks (Tot:21 ml)", "entities": [[3, 15, "MEDICINE"], [17, 28, "DOSAGE"], [42, 49, "DURATION"]]}
+{"text": "8) TAB. ELTROXIN 5MG   1 Afternoon\t26 Weeks", "entities": [[3, 20, "MEDICINE"], [23, 34, "DOSAGE"], [35, 43, "DURATION"]]}
+{"text": "5) CAPSULE OKACET 200 2 Morning (After Meal)  4 Weeks", "entities": [[3, 21, "MEDICINE"], [22, 31, "DOSAGE"], [46, 53, "DURATION"]]}
+{"text": "1) SYP. ZINCOVIT 37S\t1/2 Morning, 1/2 Evening (Before Food)\t9 Weeks", "entities": [[3, 20, "MEDICINE"], [21, 45, "DOSAGE"], [60, 67, "DURATION"]]}
+{"text": "3) SYP. TERBINAFORCE 40MG  2 Evening (After Food)  9 Day (Tot:52 ml)", "entities": [[3, 25, "MEDICINE"], [27, 36, "DOSAGE"], [51, 56, "DURATION"]]}
+{"text": "4) OINT TAXIM 2S0  3 Morning, 3 Afternoon, l/2 Evening\t26 Day", "entities": [[3, 17, "MEDICINE"], [19, 54, "DOSAGE"], [55, 61, "DURATION"]]}
+{"text": "4) SYP. TRAMADOL 1GM   2 Morning (After Meal) 12 Day", "entities": [[3, 20, "MEDICINE"], [23, 32, "DOSAGE"], [46, 52, "DURATION"]]}
+{"text": "5) CAP LEVOCETIRIZINE 3 Afternoon, 1/2 Night\t13 Weeks (Tot:53 Cap)", "entities": [[3, 21, "MEDICINE"], [22, 44, "DOSAGE"], [45, 53, "DURATION"]]}
+{"text": "9) INJ TRAMADOL 250 3 Night 28 Months (Tot:36 ml)", "entities": [[3, 19, "MEDICINE"], [20, 27, "DOSAGE"], [28, 37, "DURATION"]]}
+{"text": "2) TAB OMEPRAZOLE 200   1 Morning, 3 Afternoon  5 Month (Tot:39 Cap)", "entities": [[3, 21, "MEDICINE"], [24, 46, "DOSAGE"], [48, 55, "DURATION"]]}
+{"text": "7) CAP TERBINAFORCE 625 1 Evening (Before Food) 21 Month (Tot:53 Tab)", "entities": [[3, 23, "MEDICINE"], [24, 33, "DOSAGE"], [48, 56, "DURATION"]]}
+{"text": "7) INJ PYRIDOXINE 40MG\t1/2 Afternoon (After Food) 25 Day", "entities": [[3, 22, "MEDICINE"], [23, 36, "DOSAGE"], [50, 56, "DURATION"]]}
+{"text": "5) TABLET LEVOLIN 5MG 3 Evening (After Food)  25 Week", "entities": [[3, 21, "MEDICINE"], [22, 31, "DOSAGE"], [46, 53, "DURATION"]]}
+{"text": "7) OINT TERBINAFORCE 1GM  1 Morning 13 Month (Tot:57 Cap)", "entities": [[3, 24, "MEDICINE"], [26, 35, "DOSAGE"], [36, 44, "DURATION"]]}
+{"text": "3) 5YP. CLOPITAB 100  1 Afternoon, 1/2 Evening (After Meal)\t2 Month", "entities": [[3, 20, "MEDICINE"], [22, 46, "DOSAGE"], [60, 67, "DURATION"]]}
+{"text": "7) INJ. RANTAC  1/2 Night (Before Food)\t11 Days (Tot:23 Cap)", "entities": [[3, 14, "MEDICINE"], [16, 25, "DOSAGE"], [40, 47, "DURATION"]]}
+{"text": "6) CAP AL8ENDAZOLE 20MG  1/2 Evening  10 Month (Tot:9 Cap)", "entities": [[3, 23, "MEDICINE"], [25, 36, "DOSAGE"], [38, 46, "DURATION"]]}
+{"text": "5) CAP OMEPRAZOLE 1GM\t3 Morning, 1 Afternoon (After Meal)\t20 Weeks", "entities": [[3, 21, "MEDICINE"], [22, 44, "DOSAGE"], [58, 66, "DURATION"]]}
+{"text": "6) INJ. OMEPRAZOLE 10MG 1/2 Afternoon  9 Month (Tot:51 Cap)", "entities": [[3, 23, "MEDICINE"], [24, 37, "DOSAGE"], [39, 46, "DURATION"]]}
+{"text": "5) OINT LEVOLIN 250\t2 Afternoon, 1 Night (Before Food)  29 Month (Tot:5 Tab)", "entities": [[3, 19, "MEDICINE"], [20, 40, "DOSAGE"], [56, 64, "DURATION"]]}
+{"text": "3) SYRUP PYRIDOXINE 12.5  2 Morning  26 Day (Tot:23 Cap)", "entities": [[3, 24, "MEDICINE"], [26, 35, "DOSAGE"], [37, 43, "DURATION"]]}
+{"text": "2) TABLET SALBUTAMOL 5MG  2 Morning\t27 Week (Tot:35 Tab)", "entities": [[3, 24, "MEDICINE"], [26, 35, "DOSAGE"], [36, 43, "DURATION"]]}
+{"text": "2) INJ. TERBINAFORCE 500\t1 Morning, 1 Evening, 2 Night (After Meal)\t5 Week (Tot:1 ml)", "entities": [[3, 24, "MEDICINE"], [25, 54, "DOSAGE"], [68, 74, "DURATION"]]}
+{"text": "7) SYP. TRAMADOL\t3 Afternoon  9 Days (Tot:19 Tab)", "entities": [[3, 16, "MEDICINE"], [17, 28, "DOSAGE"], [30, 36, "DURATION"]]}
+{"text": "1) TABLET ONDANSETRON 1GM\t2 Evening, 1/2 Night  27 Day", "entities": [[3, 25, "MEDICINE"], [26, 46, "DOSAGE"], [48, 54, "DURATION"]]}
+{"text": "2) DROPS ONDAN5ETRON 250\t1 Evening, 1/2 Night (After Meal)  6 Month", "entities": [[3, 24, "MEDICINE"], [25, 45, "DOSAGE"], [60, 67, "DURATION"]]}
+{"text": "8) TAB. SALBUTAMOL 650  2 Morning  11 Month", "entities": [[3, 22, "MEDICINE"], [24, 33, "DOSAGE"], [35, 43, "DURATION"]]}
+{"text": "6) OINT RANTAC 250  3 Evening (After Meal) 12 Months", "entities": [[3, 18, "MEDICINE"], [20, 29, "DOSAGE"], [43, 52, "DURATION"]]}
+{"text": "4) CAPSULE ELTROXIN 1GM\t3 Morning, 1 Evening (Before Food)\t26 Week (Tot:45 ml)", "entities": [[3, 23, "MEDICINE"], [24, 44, "DOSAGE"], [59, 66, "DURATION"]]}
+{"text": "5) OINT TRAMADOL 20MG  3 Afternoon, 1 Night (After Meal)  2 Months (Tot:9 ml)", "entities": [[3, 21, "MEDICINE"], [23, 43, "DOSAGE"], [58, 66, "DURATION"]]}
+{"text": "2) OINT SALBUTAMOL 650  3 Morning (After Food)\t22 Weeks", "entities": [[3, 22, "MEDICINE"], [24, 33, "DOSAGE"], [47, 55, "DURATION"]]}
+{"text": "4) CAPSULE CLARITHROMYCIN 40MG 1/2 Morning, 3 Afternoon, 2 Night\t24 Days", "entities": [[3, 30, "MEDICINE"], [31, 64, "DOSAGE"], [65, 72, "DURATION"]]}
+{"text": "3) SYP. ALBENOAZOLE 1GM 1/2 Afternoon, 1 Night (After Food)\t7 Days", "entities": [[3, 23, "MEDICINE"], [24, 46, "DOSAGE"], [60, 66, "DURATION"]]}
+{"text": "6) TAB. LEVOTHYR0XINE 20MG 1 Morning, 1/2 Evening (After Food)\t2 Weeks", "entities": [[3, 26, "MEDICINE"], [27, 49, "DOSAGE"], [63, 70, "DURATION"]]}
+{"text": "6) CAPSULE OMEPRAZOLE 500  3 Night 2 Day (Tot:43 ml)", "entities": [[3, 25, "MEDICINE"], [27, 34, "DOSAGE"], [35, 40, "DURATION"]]}
+{"text": "8) INJ. RANTAC 625\t1 Night\t27 Days (Tot:28 Tab)", "entities": [[3, 18, "MEDICINE"], [19, 26, "DOSAGE"], [27, 34, "DURATION"]]}
+{"text": "9) DROPS TRAMADOL 20MG\t2 Morning, 3 Evening (After Meal)\t30 Months (Tot:30 Tab)", "entities": [[3, 22, "MEDICINE"], [23, 43, "DOSAGE"], [57, 66, "DURATION"]]}
+{"text": "3) CAP. DICLOFENAC 40MG  1/2 Morning (After Meal) 22 Week (Tot:1 ml)", "entities": [[3, 23, "MEDICINE"], [25, 36, "DOSAGE"], [50, 57, "DURATION"]]}
+{"text": "2) INJ. TERBINAFORCE 625 1/2 Morning, 1 Afternoon  3 Month (Tot:17 Tab)", "entities": [[3, 24, "MEDICINE"], [25, 49, "DOSAGE"], [51, 58, "DURATION"]]}
+{"text": "2) INJ. TERBINAFORCE 40MG 2 Evening  22 Day", "entities": [[3, 25, "MEDICINE"], [26, 35, "DOSAGE"], [37, 43, "DURATION"]]}
+{"text": "9) INJ ONDANSETRON 5MG   1/2 Morning, 1/2 Night  11 Days (Tot:28 Tab)", "entities": [[3, 22, "MEDICINE"], [25, 47, "DOSAGE"], [49, 56, "DURATION"]]}
+{"text": "6) TAB LEVOLIN 40MG  1 Morning, 1/2 Evening\t2 Week", "entities": [[3, 19, "MEDICINE"], [21, 43, "DOSAGE"], [44, 50, "DURATION"]]}
+{"text": "2) CAP ATENOLOL 12.5\t1/2 Evening (Before Food) 10 Day", "entities": [[3, 20, "MEDICINE"], [21, 32, "DOSAGE"], [47, 53, "DURATION"]]}
+{"text": "4) OINT ONDANSETRON 100\t1/2 Evening, 2 Night  10 Day", "entities": [[3, 23, "MEDICINE"], [24, 44, "DOSAGE"], [46, 52, "DURATION"]]}
+{"text": "5) OINT PYRIDOXINE 250 1 Morning, 1 Evening (Before Food)\t5 Months", "entities": [[3, 22, "MEDICINE"], [23, 43, "DOSAGE"], [58, 66, "DURATION"]]}
+{"text": "6) OINT LOSARTAN 1/2 Night 24 Days", "entities": [[3, 16, "MEDICINE"], [17, 26, "DOSAGE"], [27, 34, "DURATION"]]}
+{"text": "3) DROP5 LEVOCETIRIZ1NE 40MG  1 Night\t1 Days (Tot:19 Cap)", "entities": [[3, 28, "MEDICINE"], [30, 37, "DOSAGE"], [38, 44, "DURATION"]]}
+{"text": "8) DROPS OKACET 12.5 1 Afternoon, l/2 Evening  16 Month (Tot:44 ml)", "entities": [[3, 20, "MEDICINE"], [21, 45, "DOSAGE"], [47, 55, "DURATION"]]}
+{"text": "6) TAB CLARITHROMYCIN  1/2 Evening\t15 Month", "entities": [[3, 21, "MEDICINE"], [23, 34, "DOSAGE"], [35, 43, "DURATION"]]}
+{"text": "3) OINT CLARITHROMYCIN 5M6 2 Night (After Meal)  9 Months", "entities": [[3, 26, "MEDICINE"], [27, 34, "DOSAGE"], [49, 57, "DURATION"]]}
+{"text": "7) OINT TAX1M 1GM  3 Evening (After Food)  13 Month", "entities": [[3, 17, "MEDICINE"], [19, 28, "DOSAGE"], [43, 51, "DURATION"]]}
+{"text": "2) CAP. LEVOTHYROXINE 2O0  3 Morning, 3 Night  21 Day (Tot:9 Cap)", "entities": [[3, 25, "MEDICINE"], [27, 45, "DOSAGE"], [47, 53, "DURATION"]]}
+{"text": "4) TA8LET DICLOFENAC 5MG  1 Morning, 2 Afternoon, 2 Night (8efore Food)  30 Month", "entities": [[3, 24, "MEDICINE"], [26, 57, "DOSAGE"], [73, 81, "DURATION"]]}
+{"text": "7) OINT CLARITHROMYCIN 10/SR 2 Morning, 3 Night (After Meal) 26 Week", "entities": [[3, 28, "MEDICINE"], [29, 47, "DOSAGE"], [61, 68, "DURATION"]]}
+{"text": "6) CAP TAMIFLU 12.5 1/2 Morning, 2 Evening\t4 Months", "entities": [[3, 19, "MEDICINE"], [20, 42, "DOSAGE"], [43, 51, "DURATION"]]}
+{"text": "1) CAP. CLARITHROMYCIN 200\t1/2 Morning, 1/2 Afternoon\t30 Days (Tot:42 Cap)", "entities": [[3, 26, "MEDICINE"], [27, 53, "DOSAGE"], [54, 61, "DURATION"]]}
+{"text": "7) TABLET ELTR0XIN\t1/2 Night\t24 Weeks (Tot:20 Cap)", "entities": [[3, 18, "MEDICINE"], [19, 28, "DOSAGE"], [29, 37, "DURATION"]]}
+{"text": "8) CAP LEVOTHYROXINE 37S\t1 Night  17 Week (Tot:19 Cap)", "entities": [[3, 24, "MEDICINE"], [25, 32, "DOSAGE"], [34, 41, "DURATION"]]}
+{"text": "7) SYP TERBINAFORCE 625 1 Afternoon, 1 Evening  26 Month (Tot:10 ml)", "entities": [[3, 23, "MEDICINE"], [24, 46, "DOSAGE"], [48, 56, "DURATION"]]}
+{"text": "1) SYRUP SALBUTAMOL 200 2 Morning, 2 Afternoon, 3 Night (After Food)\t14 Month", "entities": [[3, 23, "MEDICINE"], [24, 55, "DOSAGE"], [69, 77, "DURATION"]]}
+{"text": "4) TABLET TERBINAFORCE 5MG  2 Afternoon, 1/2 Night 5 Month", "entities": [[3, 26, "MEDICINE"], [28, 50, "DOSAGE"], [51, 58, "DURATION"]]}
+{"text": "8) DROPS LOSARTAN 375\t3 Evening  19 Week", "entities": [[3, 21, "MEDICINE"], [22, 31, "DOSAGE"], [33, 40, "DURATION"]]}
+{"text": "8) SYP. TAXIM l0/SR 1/2 Afternoon (After Food)  5 Days", "entities": [[3, 19, "MEDICINE"], [20, 33, "DOSAGE"], [48, 54, "DURATION"]]}
+{"text": "8) CAP MINICYCLINE 200 2 Morning, 2 Afternoon, 1 Night  13 Months", "entities": [[3, 22, "MEDICINE"], [23, 54, "DOSAGE"], [56, 65, "DURATION"]]}
+{"text": "2) TAB. MONTAIR 12.5 1/2 Evening 18 Month (Tot:14 Tab)", "entities": [[3, 20, "MEDICINE"], [21, 32, "DOSAGE"], [33, 41, "DURATION"]]}
+{"text": "8) SYP. ALBENDAZOLE 5MG  1/2 Morning (Before Food)  20 Week", "entities": [[3, 23, "MEDICINE"], [25, 36, "DOSAGE"], [52, 59, "DURATION"]]}
+{"text": "9) SYRVP OMEPRAZOLE 10/SR 3 Morning (Before Food)  19 Month", "entities": [[3, 25, "MEDICINE"], [26, 35, "DOSAGE"], [51, 59, "DURATION"]]}
+{"text": "6) TAB OKACET 200  2 Afternoon\t23 Week", "entities": [[3, 17, "MEDICINE"], [19, 30, "DOSAGE"], [31, 38, "DURATION"]]}
+{"text": "6) DROPS SALBUTAMOL   2 Evening, 1/2 Night (Before Food)  1 Week", "entities": [[3, 19, "MEDICINE"], [22, 42, "DOSAGE"], [58, 64, "DURATION"]]}
+{"text": "9) DROPS CLARITHROMYCIN 100\t1 Evening (Before Food)  16 Days (Tot:S0 Cap)", "entities": [[3, 27, "MEDICINE"], [28, 37, "DOSAGE"], [53, 60, "DURATION"]]}
+{"text": "3) INJ. TERBINAFORCE 200   1 Night  27 Weeks", "entities": [[3, 24, "MEDICINE"], [27, 34, "DOSAGE"], [36, 44, "DURATION"]]}
+{"text": "7) SYP CLARITHROMYCIN 100 2 Evening, 1/2 Night 15 Month", "entities": [[3, 25, "MEDICINE"], [26, 46, "DOSAGE"], [47, 55, "DURATION"]]}
+{"text": "3) OINT OMEPRAZOLE 10MG   3 Morning, 2 Evening  11 Days", "entities": [[3, 23, "MEDICINE"], [26, 46, "DOSAGE"], [48, 55, "DURATION"]]}
+{"text": "7) INJ. TAXIM 62S   3 Morning\t17 Days", "entities": [[3, 17, "MEDICINE"], [20, 29, "DOSAGE"], [30, 37, "DURATION"]]}
+{"text": "3) INJ. LOSARTAN 1GM   3 Morning, 1/2 Evening\t24 Days", "entities": [[3, 20, "MEDICINE"], [23, 45, "DOSAGE"], [46, 53, "DURATION"]]}
+{"text": "9) TA8. PREDNISOLONE 1GM 1/2 Afternoon, 3 Evening (After Food) 10 Days", "entities": [[3, 24, "MEDICINE"], [25, 49, "DOSAGE"], [63, 70, "DURATION"]]}
+{"text": "8) TAB ZINCOVIT 650  2 Night (After Food) 7 Days (Tot:32 ml)", "entities": [[3, 19, "MEDICINE"], [21, 28, "DOSAGE"], [42, 48, "DURATION"]]}
+{"text": "7) CAP CLARITHROMYCIN 1GM 3 Morning, 1 Night 11 Weeks", "entities": [[3, 25, "MEDICINE"], [26, 44, "DOSAGE"], [45, 53, "DURATION"]]}
+{"text": "9) CAPSULE LEVOCETIRIZINE SMG  1 Afternoon  20 Oays", "entities": [[3, 29, "MEDICINE"], [31, 42, "DOSAGE"], [44, 51, "DURATION"]]}
+{"text": "4) INJ OMEPRAZOLE 40MG   1 Afternoon, 2 Evening, 3 Night 23 Month", "entities": [[3, 22, "MEDICINE"], [25, 56, "DOSAGE"], [57, 65, "DURATION"]]}
+{"text": "4) TABLET ELTROXIN 12.5\t3 Evening\t27 Days", "entities": [[3, 23, "MEDICINE"], [24, 33, "DOSAGE"], [34, 41, "DURATION"]]}
+{"text": "2) SYRUP PYR1DOXINE 5MG   3 Evening, 1/2 Night (8efore Food)  5 Weeks", "entities": [[3, 23, "MEDICINE"], [26, 46, "DOSAGE"], [62, 69, "DURATION"]]}
+{"text": "9) INJ LEVOCETIRIZINE 1GM   3 Afternoon 8 Week", "entities": [[3, 25, "MEDICINE"], [28, 39, "DOSAGE"], [40, 46, "DURATION"]]}
+{"text": "8) TAB CLARITHROMYCIN 100 1 Morning, l/2 Afternoon, 3 Evening 3 Weeks (Tot:39 Cap)", "entities": [[3, 25, "MEDICINE"], [26, 61, "DOSAGE"], [62, 69, "DURATION"]]}
+{"text": "5) CAPSULE TERBINAFORCE 100\t3 Afternoon (After Food) 1 Oay", "entities": [[3, 27, "MEDICINE"], [28, 39, "DOSAGE"], [53, 58, "DURATION"]]}
+{"text": "9) OINT TAXIM 100   1/2 Morning, 3 Afternoon, 1/2 Night  21 Day", "entities": [[3, 17, "MEDICINE"], [20, 55, "DOSAGE"], [57, 63, "DURATION"]]}
+{"text": "2) SYP ZINCOVIT 250  3 Morning, 2 Evening 14 Day", "entities": [[3, 19, "MEDICINE"], [21, 41, "DOSAGE"], [42, 48, "DURATION"]]}
+{"text": "5) TAB PREDNISOLONE 20MG  1 Afternoon (After Food)\t12 Day", "entities": [[3, 24, "MEDICINE"], [26, 37, "DOSAGE"], [51, 57, "DURATION"]]}
+{"text": "9) INJ. ONDANSETRON 10/SR   1 Evening, 1/2 Night (After Meal) 12 Weeks (Tot:45 Cap)", "entities": [[3, 25, "MEDICINE"], [28, 48, "DOSAGE"], [62, 70, "DURATION"]]}
+{"text": "3) TABLET TAXIM 12.5  1/2 Night (After Meal)\t7 Weeks", "entities": [[3, 20, "MEDICINE"], [22, 31, "DOSAGE"], [45, 52, "DURATION"]]}
+{"text": "7) CAPSULE TRAMADOL 1GM 2 Evening (After Meal)\t4 Week", "entities": [[3, 23, "MEDICINE"], [24, 33, "DOSAGE"], [47, 53, "DURATION"]]}
+{"text": "2) TAB. ALBENDAZOLE 5MG  3 Morning, 3 Afternoon, 3 Night 1 Day", "entities": [[3, 23, "MEDICINE"], [25, 56, "DOSAGE"], [57, 62, "DURATION"]]}
+{"text": "8) CAPSULE ALBENDAZOLE 5MG\t2 Evening, 1/2 Night (After Food) 20 Days", "entities": [[3, 26, "MEDICINE"], [27, 47, "DOSAGE"], [61, 68, "DURATION"]]}
+{"text": "5) INJ LEVOL1N 5MG  2 Afternoon (After Food) 24 Month (Tot:20 Tab)", "entities": [[3, 18, "MEDICINE"], [20, 31, "DOSAGE"], [45, 53, "DURATION"]]}
+{"text": "3) TAB TERBINAFORCE 62S   1 Afternoon\t2 Montbs (Tot:38 Tab)", "entities": [[3, 23, "MEDICINE"], [26, 37, "DOSAGE"], [38, 46, "DURATION"]]}
+{"text": "9) CAP. CLARITHROMYCIN 10MG\tl/2 Morning, 2 Night\t21 Weeks", "entities": [[3, 27, "MEDICINE"], [28, 48, "DOSAGE"], [49, 57, "DURATION"]]}
+{"text": "2) CAP. MINICYCLINE  2 Afternoon 24 Month", "entities": [[3, 19, "MEDICINE"], [21, 32, "DOSAGE"], [33, 41, "DURATION"]]}
+{"text": "8) SYP. LEVOCETIRIZINE 12.5  3 Morning, 1 Afternoon (Before Food)\t7 Week", "entities": [[3, 27, "MEDICINE"], [29, 51, "DOSAGE"], [66, 72, "DURATION"]]}
+{"text": "4) CAP. RANTAC 20MG  3 Morning, 1/2 Night 11 Weeks", "entities": [[3, 19, "MEDICINE"], [21, 41, "DOSAGE"], [42, 50, "DURATION"]]}
+{"text": "1) CAP. OKACET 250   3 Night (Before Food)\t29 Month (Tot:16 Tab)", "entities": [[3, 18, "MEDICINE"], [21, 28, "DOSAGE"], [43, 51, "DURATION"]]}
+{"text": "6) INJ. ELTROXIN\t3 Evening\t15 Week (Tot:20 ml)", "entities": [[3, 16, "MEDICINE"], [17, 26, "DOSAGE"], [27, 34, "DURATION"]]}
+{"text": "8) DROPS OMEPRAZOLE l0O 2 Afternoon, 1/2 Evening (After Food) 19 Day", "entities": [[3, 23, "MEDICINE"], [24, 48, "DOSAGE"], [62, 68, "DURATION"]]}
+{"text": "6) SYRUP TERBINAFORCE 40MG   2 Night (Before Food)  8 Months (Tot:49 Tab)", "entities": [[3, 26, "MEDICINE"], [29, 36, "DOSAGE"], [52, 60, "DURATION"]]}
+{"text": "4) TABLET MINICYCLINE 2OM6\t1/2 Morning, 3 Evening  15 Days", "entities": [[3, 26, "MEDICINE"], [27, 49, "DOSAGE"], [51, 58, "DURATION"]]}
+{"text": "4) DROPS TAMIFLU 10/SR   1 Morning, l Afternoon (After Food) 19 Month (Tot:29 Cap)", "entities": [[3, 22, "MEDICINE"], [25, 47, "DOSAGE"], [61, 69, "DURATION"]]}
+{"text": "3) CAP. ONDANSETRON 250   2 Afternoon  7 Week", "entities": [[3, 23, "MEDICINE"], [26, 37, "DOSAGE"], [39, 45, "DURATION"]]}
+{"text": "7) INJ OKACET 10/SR 1 Afternoon, 3 Evening 10 Months", "entities": [[3, 19, "MEDICINE"], [20, 42, "DOSAGE"], [43, 52, "DURATION"]]}
+{"text": "2) SYRUP ALBENDAZOLE 500\t2 Nigbt 12 Months (Tot:B Cap)", "entities": [[3, 24, "MEDICINE"], [25, 32, "DOSAGE"], [33, 42, "DURATION"]]}
+{"text": "6) TAB. TAMIFLU  3 Afternoon 29 Weeks", "entities": [[3, 15, "MEDICINE"], [17, 28, "DOSAGE"], [29, 37, "DURATION"]]}
+{"text": "9) CAP. TERBINAFORCE 1GM  3 Morning, 1/2 Afternoon (After Meal)  17 Month (Tot:25 ml)", "entities": [[3, 24, "MEDICINE"], [26, 50, "DOSAGE"], [65, 73, "DURATION"]]}
+{"text": "1) OINT MINICYCLINE 625  1 Afternoon\t15 Days", "entities": [[3, 23, "MEDICINE"], [25, 36, "DOSAGE"], [37, 44, "DURATION"]]}
+{"text": "9) CAP L05ARTAN   1/2 Morning\t23 Week", "entities": [[3, 15, "MEDICINE"], [18, 29, "DOSAGE"], [30, 37, "DURATION"]]}
+{"text": "9) OINT CLARITHROMYCIN 37S  2 Morning, 1/2 Evening 9 Day", "entities": [[3, 26, "MEDICINE"], [28, 50, "DOSAGE"], [51, 56, "DURATION"]]}
+{"text": "8) INJ LEVOLIN 2 Afternoon, 3 Evening, 3 Night  15 Day", "entities": [[3, 14, "MEDICINE"], [15, 46, "DOSAGE"], [48, 54, "DURATION"]]}
+{"text": "5) SYP PREDNI5OLONE 10MG   2 Night  24 Month (Tot:53 ml)", "entities": [[3, 24, "MEDICINE"], [27, 34, "DOSAGE"], [36, 44, "DURATION"]]}
+{"text": "5) DROPS SALBUTAMOL 2 Evening\t7 Days (Tot:13 Cap)", "entities": [[3, 19, "MEDICINE"], [20, 29, "DOSAGE"], [30, 36, "DURATION"]]}
+{"text": "9) SYP ATENOLOL 1GM  2 Evening  23 Day", "entities": [[3, 19, "MEDICINE"], [21, 30, "DOSAGE"], [32, 38, "DURATION"]]}
+{"text": "4) CAPSULE RANTAC 1O0 3 Evening\t7 Days (Tot:54 Cap)", "entities": [[3, 21, "MEDICINE"], [22, 31, "DOSAGE"], [32, 38, "DURATION"]]}
+{"text": "7) CAP CLOPITAB l00 2 Afternoon (After Food) 11 Days (Tot:59 Cap)", "entities": [[3, 19, "MEDICINE"], [20, 31, "DOSAGE"], [45, 52, "DURATION"]]}
+{"text": "1) TAB OMEPRAZOLE   3 Morning, 1 Nigbt (After Meal)  11 Days", "entities": [[3, 17, "MEDICINE"], [20, 38, "DOSAGE"], [53, 60, "DURATION"]]}
+{"text": "3) SYRUP PREDNI5OLONE 500   1/2 Morning, 1/2 Evening 30 Months", "entities": [[3, 25, "MEDICINE"], [28, 52, "DOSAGE"], [53, 62, "DURATION"]]}
+{"text": "7) TABLET ELTROXIN 200\t2 Afternoon, 1/2 Night  26 Day", "entities": [[3, 22, "MEDICINE"], [23, 45, "DOSAGE"], [47, 53, "DURATION"]]}
+{"text": "7) TAB. TAXIM 375   1/2 Evening  23 Days", "entities": [[3, 17, "MEDICINE"], [20, 31, "DOSAGE"], [33, 40, "DURATION"]]}
+{"text": "2) TAB. DICLOFENAC 1GM  3 Afternoon  17 Days (Tot:8 Cap)", "entities": [[3, 22, "MEDICINE"], [24, 35, "DOSAGE"], [37, 44, "DURATION"]]}
+{"text": "2) INJ OKACET 20MG\t1 Evening (Before Food)\t9 Weeks", "entities": [[3, 18, "MEDICINE"], [19, 28, "DOSAGE"], [43, 50, "DURATION"]]}
+{"text": "6) SYRUP ELTROXIN 10MG 3 Afternoon (After Meal) 17 Month", "entities": [[3, 22, "MEDICINE"], [23, 34, "DOSAGE"], [48, 56, "DURATION"]]}
+{"text": "8) CAPSULE TERBINAFORCE 650  1 Morning, 1/2 Evening (After Meal) 17 Weeks", "entities": [[3, 27, "MEDICINE"], [29, 51, "DOSAGE"], [65, 73, "DURATION"]]}
+{"text": "3) INJ. ATENOLOL   l Afternoon, 1 Evening  19 Months", "entities": [[3, 16, "MEDICINE"], [19, 41, "DOSAGE"], [43, 52, "DURATION"]]}
+{"text": "4) TAB TAMIFLU 10MG  1 Afternoon, 1/2 Evening (After Meal)\t27 Week", "entities": [[3, 19, "MEDICINE"], [21, 45, "DOSAGE"], [59, 66, "DURATION"]]}
+{"text": "3) CAP. MONTAIR\t3 Evening  18 Week", "entities": [[3, 15, "MEDICINE"], [16, 25, "DOSAGE"], [27, 34, "DURATION"]]}
+{"text": "7) TABLET MONTAIR 100\t1/2 Morning, 2 Night\t15 Months (Tot:25 Tab)", "entities": [[3, 21, "MEDICINE"], [22, 42, "DOSAGE"], [43, 52, "DURATION"]]}
+{"text": "8) OINT TAMIFLU 12.5\t3 Morning, 1 Night  20 Week", "entities": [[3, 20, "MEDICINE"], [21, 39, "DOSAGE"], [41, 48, "DURATION"]]}
+{"text": "3) SYP. LEVOLIN 250 3 Morning, 1 Night 1 Weeks", "entities": [[3, 19, "MEDICINE"], [20, 38, "DOSAGE"], [39, 46, "DURATION"]]}
+{"text": "1) DROPS OKACET 375  1/2 Morning, 1 Afternoon 18 Day", "entities": [[3, 19, "MEDICINE"], [21, 45, "DOSAGE"], [46, 52, "DURATION"]]}
+{"text": "2) INJ. PREDNIS0LONE 10M6\t1 Night (After Meal)  15 Month", "entities": [[3, 25, "MEDICINE"], [26, 33, "DOSAGE"], [48, 56, "DURATION"]]}
+{"text": "4) SYRUP CLARITHROMYCIN 10MG   1 Morning, 1/2 Evening  5 Months (Tot:14 Cap)", "entities": [[3, 28, "MEDICINE"], [31, 53, "DOSAGE"], [55, 63, "DURATION"]]}
+{"text": "2) INJ TRAMADOL 100   2 Afternoon, 2 Night  5 Month", "entities": [[3, 19, "MEDICINE"], [22, 42, "DOSAGE"], [44, 51, "DURATION"]]}
+{"text": "3) INJ. TRAMADOL 250  2 Night 17 Weeks", "entities": [[3, 20, "MEDICINE"], [22, 29, "DOSAGE"], [30, 38, "DURATION"]]}
+{"text": "8) CAP TERBINAFORCE 625\t1/2 Afternoon 16 Month", "entities": [[3, 23, "MEDICINE"], [24, 37, "DOSAGE"], [38, 46, "DURATION"]]}
+{"text": "9) SYRUP ONDANSETRON 2 Morning (After Meal)\tl Day", "entities": [[3, 20, "MEDICINE"], [21, 30, "DOSAGE"], [44, 49, "DURATION"]]}
+{"text": "2) SYP. DICLOFENAC 20MG\t3 Morning  16 Week (Tot:56 ml)", "entities": [[3, 23, "MEDICINE"], [24, 33, "DOSAGE"], [35, 42, "DURATION"]]}
+{"text": "3) 1NJ. TERBINAFORCE 1/2 Morning, 3 Evening\t20 Months", "entities": [[3, 20, "MEDICINE"], [21, 43, "DOSAGE"], [44, 53, "DURATION"]]}
+{"text": "1) DROPS TERBINAFORCE 20MG   2 Afternoon  22 Day", "entities": [[3, 26, "MEDICINE"], [29, 40, "DOSAGE"], [42, 48, "DURATION"]]}
+{"text": "6) DROPS OKACET 10MG\t3 Night 29 Day (Tot:29 Cap)", "entities": [[3, 20, "MEDICINE"], [21, 28, "DOSAGE"], [29, 35, "DURATION"]]}
+{"text": "6) TAB LEVOTHYROXINE 1GM 2 Afternoon 23 Week", "entities": [[3, 24, "MEDICINE"], [25, 36, "DOSAGE"], [37, 44, "DURATION"]]}
+{"text": "3) SYRVP LOSARTAN 5MG 1/2 Morning (After Meal)  17 Month", "entities": [[3, 21, "MEDICINE"], [22, 33, "DOSAGE"], [48, 56, "DURATION"]]}
+{"text": "4) CAP. LOSARTAN 10/SR  1/2 Morning (Before Food) 26 Months (Tot:59 ml)", "entities": [[3, 22, "MEDICINE"], [24, 35, "DOSAGE"], [50, 59, "DURATION"]]}
+{"text": "2) DROPS TAXIM 5MG\t1 Afternoon (After Meal)\t22 Month (Tot:58 Tab)", "entities": [[3, 18, "MEDICINE"], [19, 30, "DOSAGE"], [44, 52, "DURATION"]]}
+{"text": "2) OINT ELTROXIN 1 Morning (After Food)  12 Weeks (Tot:32 ml)", "entities": [[3, 16, "MEDICINE"], [17, 26, "DOSAGE"], [41, 49, "DURATION"]]}
+{"text": "6) OINT TRAMADOL 375   1 Night (After Food)\t15 Months (Tot:59 Cap)", "entities": [[3, 20, "MEDICINE"], [23, 30, "DOSAGE"], [44, 53, "DURATION"]]}
+{"text": "9) DROPS MONTAIR 250 3 Afternoon, 2 Evening (After Meal)\t2l Weeks", "entities": [[3, 20, "MEDICINE"], [21, 43, "DOSAGE"], [57, 65, "DURATION"]]}
+{"text": "4) CAP TRAMADOL  2 Night 30 Month", "entities": [[3, 15, "MEDICINE"], [17, 24, "DOSAGE"], [25, 33, "DURATION"]]}
+{"text": "2) TAB MINICYCLINE 625  1 Afternoon, 2 Evening (After Meal)\t4 Months", "entities": [[3, 22, "MEDICINE"], [24, 46, "DOSAGE"], [60, 68, "DURATION"]]}
+{"text": "7) CAP5ULE CLARITHROMYCIN 650 2 Night (Before Food)\t3 Weeks", "entities": [[3, 29, "MEDICINE"], [30, 37, "DOSAGE"], [52, 59, "DURATION"]]}
+{"text": "1) DROPS OMEPRAZOLE 12.5 1 Morning (After Food) 9 Weeks", "entities": [[3, 24, "MEDICINE"], [25, 34, "DOSAGE"], [48, 55, "DURATION"]]}
+{"text": "5) SYRUP DICLOFENAC 100\t1/2 Night (After Meal)  10 Days (Tot:3 ml)", "entities": [[3, 23, "MEDICINE"], [24, 33, "DOSAGE"], [48, 55, "DURATION"]]}
+{"text": "7) OINT CLOPITAB\t2 Evening (After Food)\t20 Months", "entities": [[3, 16, "MEDICINE"], [17, 26, "DOSAGE"], [40, 49, "DURATION"]]}
+{"text": "3) TA8LET OMEPRAZOLE  2 Evening 24 Month", "entities": [[3, 20, "MEDICINE"], [22, 31, "DOSAGE"], [32, 40, "DURATION"]]}
+{"text": "7) TAB. ELTROXIN 650  1/2 Morning (Before Food)\t4 Weeks", "entities": [[3, 20, "MEDICINE"], [22, 33, "DOSAGE"], [48, 55, "DURATION"]]}
+{"text": "5) CAPSULE TAXIM 12.5 1 Morning, 1 Afternoon (After Meal)\t23 Weeks", "entities": [[3, 21, "MEDICINE"], [22, 44, "DOSAGE"], [58, 66, "DURATION"]]}
+{"text": "7) CAP. SALBUTAMOL 200   1/2 Evening  27 Months", "entities": [[3, 22, "MEDICINE"], [25, 36, "DOSAGE"], [38, 47, "DURATION"]]}
+{"text": "4) TAB TERBINAFORCE 1GM\t1 Afternoon (After Food) 27 Months", "entities": [[3, 23, "MEDICINE"], [24, 35, "DOSAGE"], [49, 58, "DURATION"]]}
+{"text": "1) TAB ALBENOAZOLE 1GM\t1 Morning, 1 Evening 20 Month", "entities": [[3, 22, "MEDICINE"], [23, 43, "DOSAGE"], [44, 52, "DURATION"]]}
+{"text": "B) DROPS RANTAC 20MG   3 Afternoon, 3 Evening (Before Food) 9 Month", "entities": [[3, 20, "MEDICINE"], [23, 45, "DOSAGE"], [60, 67, "DURATION"]]}
+{"text": "3) TAB. PYRIDOXINE   2 Morning, 1/2 Evening (Before Food) 2 Day", "entities": [[3, 18, "MEDICINE"], [21, 43, "DOSAGE"], [58, 63, "DURATION"]]}
+{"text": "1) O1NT ONDANSETR0N lGM  2 Morning, 2 Afternoon  28 Days (Tot:S0 Cap)", "entities": [[3, 23, "MEDICINE"], [25, 47, "DOSAGE"], [49, 56, "DURATION"]]}
+{"text": "9) DROPS MONTAIR  1/2 Night  4 Weeks", "entities": [[3, 16, "MEDICINE"], [18, 27, "DOSAGE"], [29, 36, "DURATION"]]}
+{"text": "9) 1NJ. TERBINAFORCE 5MG  1/2 Morning 5 Weeks", "entities": [[3, 24, "MEDICINE"], [26, 37, "DOSAGE"], [38, 45, "DURATION"]]}
+{"text": "4) TABLET TER8INAFORCE 650   1/2 Morning  7 Month (Tot:53 ml)", "entities": [[3, 26, "MEDICINE"], [29, 40, "DOSAGE"], [42, 49, "DURATION"]]}
+{"text": "5) TA8LET SALBUTAMOL 5MG  2 Morning, 1 Afternoon\t14 Week", "entities": [[3, 24, "MEDICINE"], [26, 48, "DOSAGE"], [49, 56, "DURATION"]]}
+{"text": "9) OINT TAXIM 1GM  3 Morning, 1/2 Afternoon, 3 Evening (Before Food)\t29 Month (Tot:35 ml)", "entities": [[3, 17, "MEDICINE"], [19, 54, "DOSAGE"], [69, 77, "DURATION"]]}
+{"text": "9) TAB. MONTAIR 100  3 Night  18 Month (Tot:26 ml)", "entities": [[3, 19, "MEDICINE"], [21, 28, "DOSAGE"], [30, 38, "DURATION"]]}
+{"text": "2) SYP. TERBINAFORCE 250   1 Afternoon (Before Food)  12 Day", "entities": [[3, 24, "MEDICINE"], [27, 38, "DOSAGE"], [54, 60, "DURATION"]]}
+{"text": "3) CAPSULE ATENOLOL 20MG  1 Morning 30 Day", "entities": [[3, 24, "MEDICINE"], [26, 35, "DOSAGE"], [36, 42, "DURATION"]]}
+{"text": "8) TAB. PYRIDOXINE 1GM 2 Afternoon, 1/2 Night (Before Food)  21 Months (Tot:35 Tab)", "entities": [[3, 22, "MEDICINE"], [23, 45, "DOSAGE"], [61, 70, "DURATION"]]}
+{"text": "2) CAP. ONDANSETRON 625\t1/2 Afternoon (After Food) 22 Month", "entities": [[3, 23, "MEDICINE"], [24, 37, "DOSAGE"], [51, 59, "DURATION"]]}
+{"text": "1) TABLET LEVOTHYROXINE l0MG  1/2 Afternoon, 1/2 Evening 29 Days (Tot:18 Cap)", "entities": [[3, 28, "MEDICINE"], [30, 56, "DOSAGE"], [57, 64, "DURATION"]]}
+{"text": "2) SYP. TRAMADOL 1GM\t3 Night (After Food)\t28 Months (Tot:2 Cap)", "entities": [[3, 20, "MEDICINE"], [21, 28, "DOSAGE"], [42, 51, "DURATION"]]}
+{"text": "3) INJ TRAMADOL 200  2 Night (After Meal)  l5 Day (Tot:7 Tab)", "entities": [[3, 19, "MEDICINE"], [21, 28, "DOSAGE"], [43, 49, "DURATION"]]}
+{"text": "4) TAB. ATENOLOL 200\t1/2 Morning, 3 Evening (After Food)  14 Day (Tot:44 Tab)", "entities": [[3, 20, "MEDICINE"], [21, 43, "DOSAGE"], [58, 64, "DURATION"]]}
+{"text": "2) TAB. CLARITHROMYCIN 5MG\t3 Morning, 3 Night\t25 Day (Tot:30 ml)", "entities": [[3, 26, "MEDICINE"], [27, 45, "DOSAGE"], [46, 52, "DURATION"]]}
+{"text": "8) TAB. TERBINAFORCE\t3 Afternoon, 3 Evening (After Food)\t21 Day (Tot:7 Tab)", "entities": [[3, 20, "MEDICINE"], [21, 43, "DOSAGE"], [57, 63, "DURATION"]]}
+{"text": "8) OINT TRAMADOL 10MG 1 Morning, 2 Afternoon, 3 Night 3 Day", "entities": [[3, 21, "MEDICINE"], [22, 53, "DOSAGE"], [54, 59, "DURATION"]]}
+{"text": "1) CAPSULE OMEPRAZOLE 20MG   1 Afternoon  27 Month (Tot:5 ml)", "entities": [[3, 26, "MEDICINE"], [29, 40, "DOSAGE"], [42, 50, "DURATION"]]}
+{"text": "9) SYP. TERBINAFORCE 500   3 Morning, 2 Afternoon, 2 Evening (After Food)  6 Weeks (Tot:40 Cap)", "entities": [[3, 24, "MEDICINE"], [27, 60, "DOSAGE"], [75, 82, "DURATION"]]}
+{"text": "7) SYP. ZINCOVIT 100\t3 Afternoon, 2 Night (After Food) 23 Months (Tot:2 Cap)", "entities": [[3, 20, "MEDICINE"], [21, 41, "DOSAGE"], [55, 64, "DURATION"]]}
+{"text": "6) SYP ATENOLOL 250 3 Morning, 3 Evening, 1 Night  7 Weeks (Tot:9 ml)", "entities": [[3, 19, "MEDICINE"], [20, 49, "DOSAGE"], [51, 58, "DURATION"]]}
+{"text": "9) INJ TAXIM 100   3 Morning, 1/2 Night 12 Months (Tot:27 Tab)", "entities": [[3, 16, "MEDICINE"], [19, 39, "DOSAGE"], [40, 49, "DURATION"]]}
+{"text": "2) TABLET ZINCOVIT 50O  1/2 Evening, 1/2 Night (After Food)\t26 Day", "entities": [[3, 22, "MEDICINE"], [24, 46, "DOSAGE"], [60, 66, "DURATION"]]}
+{"text": "7) TAB. OKACET 10/SR  2 Morning, 3 Evening, 3 Night 15 Month", "entities": [[3, 20, "MEDICINE"], [22, 51, "DOSAGE"], [52, 60, "DURATION"]]}
+{"text": "3) TABLET TAXIM 650 1/2 Night\t22 Month", "entities": [[3, 19, "MEDICINE"], [20, 29, "DOSAGE"], [30, 38, "DURATION"]]}
+{"text": "9) TA8LET MINICYCLINE 625  1 Morning, 2 Night  16 Months", "entities": [[3, 25, "MEDICINE"], [27, 45, "DOSAGE"], [47, 56, "DURATION"]]}
+{"text": "6) DROPS TAM1FLU 375   1/2 Night\t22 Months", "entities": [[3, 20, "MEDICINE"], [23, 32, "DOSAGE"], [33, 42, "DURATION"]]}
+{"text": "3) INJ. LEV0THYROXINE 650\t1/2 Evening, 2 Night (After Food) 19 Week (Tot:27 Tab)", "entities": [[3, 25, "MEDICINE"], [26, 46, "DOSAGE"], [60, 67, "DURATION"]]}
+{"text": "7) CAPSULE TAMIFLU 200   1 Morning\t29 Weeks", "entities": [[3, 22, "MEDICINE"], [25, 34, "DOSAGE"], [35, 43, "DURATION"]]}
+{"text": "9) CAP ATENOLOL  2 Morning, 1/2 Afternoon  3 Weeks", "entities": [[3, 15, "MEDICINE"], [17, 41, "DOSAGE"], [43, 50, "DURATION"]]}
+{"text": "5) INJ OICLOFENAC 500   1/2 Morning (After Meal)\tl5 Day (Tot:32 Tab)", "entities": [[3, 21, "MEDICINE"], [24, 35, "DOSAGE"], [49, 55, "DURATION"]]}
+{"text": "2) TAB ELTROX1N 5MG   1 Night (Before Food)\t6 Week (Tot:41 Tab)", "entities": [[3, 19, "MEDICINE"], [22, 29, "DOSAGE"], [44, 50, "DURATION"]]}
+{"text": "6) OINT PYRIDOXINE 1/2 Morning, 3 Afternoon  24 Weeks", "entities": [[3, 18, "MEDICINE"], [19, 43, "DOSAGE"], [45, 53, "DURATION"]]}
+{"text": "2) INJ ELTROXIN 1GM\t1/2 Morning, 2 Night (After Meal)  3 Weeks", "entities": [[3, 19, "MEDICINE"], [20, 40, "DOSAGE"], [55, 62, "DURATION"]]}
+{"text": "1) DROPS MINICYCLINE 5MG  1 Evening 5 Days (Tot:17 Tab)", "entities": [[3, 24, "MEDICINE"], [26, 35, "DOSAGE"], [36, 42, "DURATION"]]}
+{"text": "1) TABLET ELTR0XIN  1 Morning (After Food)  18 Days", "entities": [[3, 18, "MEDICINE"], [20, 29, "DOSAGE"], [44, 51, "DURATION"]]}
+{"text": "4) INJ. DICL0FENAC 10MG   2 Afternoon (After Food)\t16 Days (Tot:8 Tab)", "entities": [[3, 23, "MEDICINE"], [26, 37, "DOSAGE"], [51, 58, "DURATION"]]}
+{"text": "8) SYRUP PYRIDOXINE 3 Morning (Before Food)\t22 Days (Tot:50 Tab)", "entities": [[3, 19, "MEDICINE"], [20, 29, "DOSAGE"], [44, 51, "DURATION"]]}
+{"text": "1) INJ ELTROXIN 12.5  3 Afternoon, 3 Evening\t25 Days (Tot:18 Tab)", "entities": [[3, 20, "MEDICINE"], [22, 44, "DOSAGE"], [45, 52, "DURATION"]]}
+{"text": "3) CAP MINICYCLINE 200 1/2 Afternoon (After Food) 22 Week (Tot:3 Tab)", "entities": [[3, 22, "MEDICINE"], [23, 36, "DOSAGE"], [50, 57, "DURATION"]]}
+{"text": "3) SYP. CLOPITAB 37S 3 Night (Before Food) 27 Months", "entities": [[3, 20, "MEDICINE"], [21, 28, "DOSAGE"], [43, 52, "DURATION"]]}
+{"text": "8) TAB. SALBUTAMOL   2 Afternoon, 2 Night (After Food)\t19 Day", "entities": [[3, 18, "MEDICINE"], [21, 41, "DOSAGE"], [55, 61, "DURATION"]]}
+{"text": "2) SYP ALBENDAZOLE 12.5 2 Morning\t10 Weeks (Tot:25 ml)", "entities": [[3, 23, "MEDICINE"], [24, 33, "DOSAGE"], [34, 42, "DURATION"]]}
+{"text": "3) SYRUP ALBENDAZOLE 10MG  3 Morning, 1/2 Afternoon, 3 Night\t8 Week", "entities": [[3, 25, "MEDICINE"], [27, 60, "DOSAGE"], [61, 67, "DURATION"]]}
+{"text": "9) CAP. LEVOTHYROXINE 1GM\t2 Morning, 1 Night\t21 Days (Tot:50 ml)", "entities": [[3, 25, "MEDICINE"], [26, 44, "DOSAGE"], [45, 52, "DURATION"]]}
+{"text": "5) SYRUP ELTROXIN 200\t2 Afternoon 30 Months (Tot:11 Tab)", "entities": [[3, 21, "MEDICINE"], [22, 33, "DOSAGE"], [34, 43, "DURATION"]]}
+{"text": "2) OINT TAXIM 3 Night\t7 Weeks", "entities": [[3, 13, "MEDICINE"], [14, 21, "DOSAGE"], [22, 29, "DURATION"]]}
+{"text": "5) SYP. TAMIFLU 375 3 Morning\t24 Day (Tot:7 Cap)", "entities": [[3, 19, "MEDICINE"], [20, 29, "DOSAGE"], [30, 36, "DURATION"]]}
+{"text": "1) SYRUP OKACET\t3 Afternoon  24 Months", "entities": [[3, 15, "MEDICINE"], [16, 27, "DOSAGE"], [29, 38, "DURATION"]]}
+{"text": "6) OINT CLOPITAB 10/SR\t1 Afternoon (After Food)\t9 Weeks", "entities": [[3, 22, "MEDICINE"], [23, 34, "DOSAGE"], [48, 55, "DURATION"]]}
+{"text": "9) INJ. MONOCEF 500 1/2 Morning (After Meal)  14 Days (Tot:41 Cap)", "entities": [[3, 19, "MEDICINE"], [20, 31, "DOSAGE"], [46, 53, "DURATION"]]}
+{"text": "4) SYRUP ATENOLOL 1GM  l Evening  26 Week", "entities": [[3, 21, "MEDICINE"], [23, 32, "DOSAGE"], [34, 41, "DURATION"]]}
+{"text": "5) CAPSULE ZINCOVIT 375  1 Afternoon\t12 Week", "entities": [[3, 23, "MEDICINE"], [25, 36, "DOSAGE"], [37, 44, "DURATION"]]}
+{"text": "7) DROPS MINICYCLINE 5MG 2 Morning, 2 Night  14 Month (Tot:2 Tab)", "entities": [[3, 24, "MEDICINE"], [25, 43, "DOSAGE"], [45, 53, "DURATION"]]}
+{"text": "5) TABLET SALBUTAMOL 10MG  3 Morning (After Food)\t19 Week", "entities": [[3, 25, "MEDICINE"], [27, 36, "DOSAGE"], [50, 57, "DURATION"]]}
+{"text": "8) CAP. TAMIFLU 10/SR  2 Evening\t18 Months", "entities": [[3, 21, "MEDICINE"], [23, 32, "DOSAGE"], [33, 42, "DURATION"]]}
+{"text": "4) TABLET TAXIM 10O 2 Afternoon (After Meal) 14 Days", "entities": [[3, 19, "MEDICINE"], [20, 31, "DOSAGE"], [45, 52, "DURATION"]]}
+{"text": "4) CAP. ALBENDAZOLE 250\t2 Evening, 1 Night (Before Food) 16 Days (Tot:23 Tab)", "entities": [[3, 23, "MEDICINE"], [24, 42, "DOSAGE"], [57, 64, "DURATION"]]}
+{"text": "5) INJ SALBUTAMOL   3 Afternoon (After Food) 6 Month", "entities": [[3, 17, "MEDICINE"], [20, 31, "DOSAGE"], [45, 52, "DURATION"]]}
+{"text": "9) TAB. MONTAIR 250  2 Morning, 1 Night 15 Day", "entities": [[3, 19, "MEDICINE"], [21, 39, "DOSAGE"], [40, 46, "DURATION"]]}
+{"text": "6) SYRUP PYRIDOXINE lGM  1/2 Night (After Meal)  16 Week", "entities": [[3, 23, "MEDICINE"], [25, 34, "DOSAGE"], [49, 56, "DURATION"]]}
+{"text": "8) INJ. ZINCOVIT 625 1/2 Morning, 1 Evening, 1/2 Night (Before Food)  13 Months", "entities": [[3, 20, "MEDICINE"], [21, 54, "DOSAGE"], [70, 79, "DURATION"]]}
+{"text": "1) INJ. SALBUTAMOL 650  1 Afternoon, 3 Evening (After Meal)  22 Day", "entities": [[3, 22, "MEDICINE"], [24, 46, "DOSAGE"], [61, 67, "DURATION"]]}
+{"text": "9) TABLET TERBINAFORCE 200  1 Morning 1 Months (Tot:39 ml)", "entities": [[3, 26, "MEDICINE"], [28, 37, "DOSAGE"], [38, 46, "DURATION"]]}
+{"text": "6) DROPS RANTAC   1/2 Afternoon, 2 Evening 21 Months", "entities": [[3, 15, "MEDICINE"], [18, 42, "DOSAGE"], [43, 52, "DURATION"]]}
+{"text": "6) TABLET ALBENDAZOLE 10MG\t1 Morning, 1/2 Evening (Before Food)\t28 Months (Tot:51 ml)", "entities": [[3, 26, "MEDICINE"], [27, 49, "DOSAGE"], [64, 73, "DURATION"]]}
+{"text": "6) SYRUP ZINCOVIT\t1/2 Afternoon, 3 Evening (After Food)  18 Day", "entities": [[3, 17, "MEDICINE"], [18, 42, "DOSAGE"], [57, 63, "DURATION"]]}
+{"text": "4) INJ PREDNISOLONE 40MG   3 Morning, 2 Evening  12 Week (Tot:52 Tab)", "entities": [[3, 24, "MEDICINE"], [27, 47, "DOSAGE"], [49, 56, "DURATION"]]}
+{"text": "6) CAP. LOSARTAN 625   1/2 Morning, 2 Afternoon\t21 Day", "entities": [[3, 20, "MEDICINE"], [23, 47, "DOSAGE"], [48, 54, "DURATION"]]}
+{"text": "7) SYP. ZINCOVIT   3 Afternoon, 1/2 Evening (Before Food)  13 Days (Tot:36 Cap)", "entities": [[3, 16, "MEDICINE"], [19, 43, "DOSAGE"], [59, 66, "DURATION"]]}
+{"text": "4) CAP. CLARITHR0MYCIN 3 Afternoon, 1 Evening\t16 Weeks (Tot:20 Tab)", "entities": [[3, 22, "MEDICINE"], [23, 45, "DOSAGE"], [46, 54, "DURATION"]]}
+{"text": "4) INJ. CLARITHROMYCIN 375\t1/2 Morning, 2 Afternoon, 2 Night (After Meal)\t18 Week (Tot:9 ml)", "entities": [[3, 26, "MEDICINE"], [27, 60, "DOSAGE"], [74, 81, "DURATION"]]}
+{"text": "5) CAPSULE DICLOFENAC 250 3 Evening (After Meal)\t18 Week", "entities": [[3, 25, "MEDICINE"], [26, 35, "DOSAGE"], [49, 56, "DURATION"]]}
+{"text": "8) SYP. LEVOLIN 10MG   3 Night (Before Food) 2 Month (Tot:60 Tab)", "entities": [[3, 20, "MEDICINE"], [23, 30, "DOSAGE"], [45, 52, "DURATION"]]}
+{"text": "1) INJ. ONDANSETRON 20MG\t1/2 Morning\t11 Weeks", "entities": [[3, 24, "MEDICINE"], [25, 36, "DOSAGE"], [37, 45, "DURATION"]]}
+{"text": "6) DROPS CLARITHROMYCIN 375  2 Evening 15 Day", "entities": [[3, 27, "MEDICINE"], [29, 38, "DOSAGE"], [39, 45, "DURATION"]]}
+{"text": "1) INJ. CLARITHROMYCIN 40MG   3 Evening (After Food)\t29 Days (Tot:35 Cap)", "entities": [[3, 27, "MEDICINE"], [30, 39, "DOSAGE"], [53, 60, "DURATION"]]}
+{"text": "2) DROPS TAXIM 3 Morning (Before Food)\t12 Month", "entities": [[3, 14, "MEDICINE"], [15, 24, "DOSAGE"], [39, 47, "DURATION"]]}
+{"text": "9) INJ. MONOCEF 20MG\t2 Night\t21 Week", "entities": [[3, 20, "MEDICINE"], [21, 28, "DOSAGE"], [29, 36, "DURATION"]]}
+{"text": "3) CAPSULE LOSARTAN 10MG\t1 Morning, 1 Afternoon 12 Months (Tot:6 Tab)", "entities": [[3, 24, "MEDICINE"], [25, 47, "DOSAGE"], [48, 57, "DURATION"]]}
+{"text": "8) INJ ELTROXIN 20MG 2 Morning, 2 Afternoon 5 Day", "entities": [[3, 20, "MEDICINE"], [21, 43, "DOSAGE"], [44, 49, "DURATION"]]}
+{"text": "8) SYP. PYRIDOXINE 1 Afternoon, 1/2 Night (Before Food) 9 Months", "entities": [[3, 18, "MEDICINE"], [19, 41, "DOSAGE"], [56, 64, "DURATION"]]}
+{"text": "6) TABLET PYRIDOXINE 2 Night\t6 Weeks", "entities": [[3, 20, "MEDICINE"], [21, 28, "DOSAGE"], [29, 36, "DURATION"]]}
+{"text": "9) INJ. LEVOCETIRIZINE 12.5   1 Afternoon (Before Food) 26 Month", "entities": [[3, 27, "MEDICINE"], [30, 41, "DOSAGE"], [56, 64, "DURATION"]]}
+{"text": "5) TAB. ZINCOVIT   3 Morning, 3 Afternoon, 2 Evening\t19 Months (Tot:39 ml)", "entities": [[3, 16, "MEDICINE"], [19, 52, "DOSAGE"], [53, 62, "DURATION"]]}
+{"text": "7) SYP LOSARTAN 375\t1/2 Afternoon, 2 Night (After Food)\t5 Days (Tot:25 Cap)", "entities": [[3, 19, "MEDICINE"], [20, 42, "DOSAGE"], [56, 62, "DURATION"]]}
+{"text": "4) SYP. TRAMADOL 5MG  1/2 Afternoon, 1 Evening, 2 Night (8efore Food)  22 Month", "entities": [[3, 20, "MEDICINE"], [22, 55, "DOSAGE"], [71, 79, "DURATION"]]}
+{"text": "2) SYRUP CLOPITAB 40MG  3 Morning, 1/2 Afternoon, 1 Evening (After Food)  13 Weeks", "entities": [[3, 22, "MEDICINE"], [24, 59, "DOSAGE"], [74, 82, "DURATION"]]}
+{"text": "1) OINT TAXIM 12.5\t3 Evening (Before Food)\t30 Weeks (Tot:20 m1)", "entities": [[3, 18, "MEDICINE"], [19, 28, "DOSAGE"], [43, 51, "DURATION"]]}
+{"text": "4) CAP. MONOCEF  1 Night (Before Food)  24 Months", "entities": [[3, 15, "MEDICINE"], [17, 24, "DOSAGE"], [40, 49, "DURATION"]]}
+{"text": "6) TABLET OICL0FENAC 625  1 Morning, 1 Evening, l/2 Night\t18 Day (Tot:23 Cap)", "entities": [[3, 24, "MEDICINE"], [26, 57, "DOSAGE"], [58, 64, "DURATION"]]}
+{"text": "8) SYP. ALBENDAZOLE 500   2 Morning, 1 Night (After Food)\t30 Months", "entities": [[3, 23, "MEDICINE"], [26, 44, "DOSAGE"], [58, 67, "DURATION"]]}
+{"text": "3) TAB MONOCEF 100 3 Night (After Food)\t20 Month", "entities": [[3, 18, "MEDICINE"], [19, 26, "DOSAGE"], [40, 48, "DURATION"]]}
+{"text": "6) TAB DICLOFENAC 625\t2 Afternoon, 1 Evening 11 Week (Tot:47 Cap)", "entities": [[3, 21, "MEDICINE"], [22, 44, "DOSAGE"], [45, 52, "DURATION"]]}
+{"text": "6) INJ. PYRIDOXINE 12.5   1 Afternoon, 1/2 Night (Before Food)  29 Week", "entities": [[3, 23, "MEDICINE"], [26, 48, "DOSAGE"], [64, 71, "DURATION"]]}
+{"text": "7) INJ ELTROXIN 12.5 1 Afternoon, 2 Evening, 3 Night  6 Months", "entities": [[3, 20, "MEDICINE"], [21, 52, "DOSAGE"], [54, 62, "DURATION"]]}
+{"text": "4) INJ. OMEPRAZOLE 1GM  3 Morning, 3 Afternoon  13 Day (Tot:12 ml)", "entities": [[3, 22, "MEDICINE"], [24, 46, "DOSAGE"], [48, 54, "DURATION"]]}
+{"text": "4) SYP. 0KACET 625  3 Morning, 3 Afternoon (Before Food) 14 Months", "entities": [[3, 18, "MEDICINE"], [20, 42, "DOSAGE"], [57, 66, "DURATION"]]}
+{"text": "6) DROPS ZINCOV1T\t2 Afternoon, 1/2 Evening (After Food) 7 Day", "entities": [[3, 17, "MEDICINE"], [18, 42, "DOSAGE"], [56, 61, "DURATION"]]}
+{"text": "8) TAB PYRIDOXINE 250\t3 Evening, 1 Night\t14 Month", "entities": [[3, 21, "MEDICINE"], [22, 40, "DOSAGE"], [41, 49, "DURATION"]]}
+{"text": "6) CAPSULE MONTAIR 200 3 Morning, 2 Night  20 Weeks", "entities": [[3, 22, "MEDICINE"], [23, 41, "DOSAGE"], [43, 51, "DURATION"]]}
+{"text": "4) INJ. PREDNISOLONE 250 3 Morning, 1 Evening\t15 Months", "entities": [[3, 24, "MEDICINE"], [25, 45, "DOSAGE"], [46, 55, "DURATION"]]}
+{"text": "4) OINT LEV0THYROXINE 10/SR  3 Night (Before Food)\t23 Days", "entities": [[3, 27, "MEDICINE"], [29, 36, "DOSAGE"], [51, 58, "DURATION"]]}
+{"text": "9) TAB PREDNISOLONE 40MG  1 Evening, 1/2 Night (After Mea1)\t13 Weeks", "entities": [[3, 24, "MEDICINE"], [26, 46, "DOSAGE"], [60, 68, "DURATION"]]}
+{"text": "7) TAB. ATENOLOL 40MG\t1/2 Night (After Food) 18 Weeks", "entities": [[3, 21, "MEDICINE"], [22, 31, "DOSAGE"], [45, 53, "DURATION"]]}
+{"text": "8) INJ. TRAMADOL  3 Night (After Meal)\t21 Months (Tot:14 Tab)", "entities": [[3, 16, "MEDICINE"], [18, 25, "DOSAGE"], [39, 48, "DURATION"]]}
+{"text": "3) DROPS ONDAN5ETRON 10MG   1 Morning (After Meal)\t26 Months (Tot:29 Tab)", "entities": [[3, 25, "MEDICINE"], [28, 37, "DOSAGE"], [51, 60, "DURATION"]]}
+{"text": "8) TAB TERBINAFORCE   3 Morning, 1 Afternoon, 1 Evening (After Meal) 3 Month", "entities": [[3, 19, "MEDICINE"], [22, 55, "DOSAGE"], [69, 76, "DURATION"]]}
+{"text": "5) CAP LOSARTAN 375  2 Morning, 2 Afternoon (After Meal) 5 Months", "entities": [[3, 19, "MEDICINE"], [21, 43, "DOSAGE"], [57, 65, "DURATION"]]}
+{"text": "8) CAPSULE MIN1CYCLINE 5MG  1/2 Afternoon, 1 Evening  7 Weeks (Tot:10 Tab)", "entities": [[3, 26, "MEDICINE"], [28, 52, "DOSAGE"], [54, 61, "DURATION"]]}
+{"text": "2) TAB SALBUTAMOL 1GM   1 Morning, 1/2 Afternoon (Before Food) 26 Months", "entities": [[3, 21, "MEDICINE"], [24, 48, "DOSAGE"], [63, 72, "DURATION"]]}
+{"text": "8) DROPS ELTROXIN 500   l/2 Morning, 1/2 Evening (After Meal) 27 Days", "entities": [[3, 21, "MEDICINE"], [24, 48, "DOSAGE"], [62, 69, "DURATION"]]}
+{"text": "3) TAB MINICYCLINE 40MG\t1/2 Evening\t19 Days (Tot:23 Tab)", "entities": [[3, 23, "MEDICINE"], [24, 35, "DOSAGE"], [36, 43, "DURATION"]]}
+{"text": "2) DROPS ONDANSETRON   2 Evening 20 Days", "entities": [[3, 20, "MEDICINE"], [23, 32, "DOSAGE"], [33, 40, "DURATION"]]}
+{"text": "4) INJ CLARITHROMYCIN 625   3 Morning, 1 Afternoon, 3 Evening (After Meal)  8 Month (Tot:S4 Tab)", "entities": [[3, 25, "MEDICINE"], [28, 61, "DOSAGE"], [76, 83, "DURATION"]]}
+{"text": "5) TAB. PYRIDOXINE 40MG 3 Evening  13 Day (Tot:33 ml)", "entities": [[3, 23, "MEDICINE"], [24, 33, "DOSAGE"], [35, 41, "DURATION"]]}
+{"text": "6) CAPSULE LOSARTAN  1/2 Evening (Before Food) 2 Weeks (Tot:39 Cap)", "entities": [[3, 19, "MEDICINE"], [21, 32, "DOSAGE"], [47, 54, "DURATION"]]}
+{"text": "7) OINT LEVOTHYROXINE 625\t1 Afternoon, 2 Evening (After Meal)\t13 Days (Tot:35 Tab)", "entities": [[3, 25, "MEDICINE"], [26, 48, "DOSAGE"], [62, 69, "DURATION"]]}
+{"text": "9) INJ TRAMADOL 20MG 1/2 Morning, 1 Afternoon, 1/2 Nigbt 17 Week (Tot:3 ml)", "entities": [[3, 20, "MEDICINE"], [21, 56, "DOSAGE"], [57, 64, "DURATION"]]}
+{"text": "4) SYP. LOSARTAN 40MG   3 Afternoon, 3 Night (After Food)  21 Month (Tot:26 Tab)", "entities": [[3, 21, "MEDICINE"], [24, 44, "DOSAGE"], [59, 67, "DURATION"]]}
+{"text": "9) OINT ALBENDAZOLE 250  3 Evening\t19 Months", "entities": [[3, 23, "MEDICINE"], [25, 34, "DOSAGE"], [35, 44, "DURATION"]]}
+{"text": "7) CAPSULE ELTROXIN 12.5   2 Afternoon, 1/2 Night  14 Days (Tot:23 Tab)", "entities": [[3, 24, "MEDICINE"], [27, 49, "DOSAGE"], [51, 58, "DURATION"]]}
+{"text": "4) TAB. CLOP1TAB 500  2 Morning, 1/2 Afternoon  12 Month", "entities": [[3, 20, "MEDICINE"], [22, 46, "DOSAGE"], [48, 56, "DURATION"]]}
+{"text": "3) CAP ALBENDAZOLE 100 1 Afternoon, 1 Night (After Meal)  13 Months", "entities": [[3, 22, "MEDICINE"], [23, 43, "DOSAGE"], [58, 67, "DURATION"]]}
+{"text": "3) CAP MONTAIR 10/SR 2 Night  15 Month", "entities": [[3, 20, "MEDICINE"], [21, 28, "DOSAGE"], [30, 38, "DURATION"]]}
+{"text": "5) CAP. LEVOTHYROXINE   2 Morning\t16 Weeks (Tot:1 Tab)", "entities": [[3, 21, "MEDICINE"], [24, 33, "DOSAGE"], [34, 42, "DURATION"]]}
+{"text": "2) OINT OMEPRAZOLE 10/SR\t1/2 Afternoon  14 Month", "entities": [[3, 24, "MEDICINE"], [25, 38, "DOSAGE"], [40, 48, "DURATION"]]}
+{"text": "4) OINT ONDANSETRON 500   2 Afternoon (Before Food)  26 Days (Tot:31 Tab)", "entities": [[3, 23, "MEDICINE"], [26, 37, "DOSAGE"], [53, 60, "DURATION"]]}
+{"text": "1) SYP CLARITHROMYCIN 2 Evening  23 Days", "entities": [[3, 21, "MEDICINE"], [22, 31, "DOSAGE"], [33, 40, "DURATION"]]}
+{"text": "4) INJ. ELTROXIN SMG   2 Afternoon (After Meal)  21 Day (Tot:3 Cap)", "entities": [[3, 20, "MEDICINE"], [23, 34, "DOSAGE"], [49, 55, "DURATION"]]}
+{"text": "3) INJ. ONDANSETRON\t1 Morning, 1 Night 19 Days (Tot:33 Tab)", "entities": [[3, 19, "MEDICINE"], [20, 38, "DOSAGE"], [39, 46, "DURATION"]]}
+{"text": "9) TAB. OMEPRAZOLE 375\t3 Morning, 1 Afternoon, 2 Evening\t25 Day", "entities": [[3, 22, "MEDICINE"], [23, 56, "DOSAGE"], [57, 63, "DURATION"]]}
+{"text": "7) CAP. OKACET 250 3 Morning, 1/2 Night (After Food)\t2 Months", "entities": [[3, 18, "MEDICINE"], [19, 39, "DOSAGE"], [53, 61, "DURATION"]]}
+{"text": "2) CAP MONTAIR 2 Morning (After Food)\t29 Days", "entities": [[3, 14, "MEDICINE"], [15, 24, "DOSAGE"], [38, 45, "DURATION"]]}
+{"text": "8) INJ CLARITHROMYCIN 40MG 2 Morning, 1/2 Afternoon, 1 Night  22 Day", "entities": [[3, 26, "MEDICINE"], [27, 60, "DOSAGE"], [62, 68, "DURATION"]]}
+{"text": "S) CAPSULE MONOCEF  3 Afternoon  13 Day", "entities": [[3, 18, "MEDICINE"], [20, 31, "DOSAGE"], [33, 39, "DURATION"]]}
+{"text": "7) DROPS MON0CEF 625   1 Morning, 2 Night 19 Day", "entities": [[3, 20, "MEDICINE"], [23, 41, "DOSAGE"], [42, 48, "DURATION"]]}
+{"text": "3) SYRUP PREDNISOL0NE 500   1/2 Morning, 3 Evening\t12 Days", "entities": [[3, 25, "MEDICINE"], [28, 50, "DOSAGE"], [51, 58, "DURATION"]]}
+{"text": "7) SYP LEVOCETIRIZINE 25O 2 Afternoon, 3 Night  30 Month", "entities": [[3, 25, "MEDICINE"], [26, 46, "DOSAGE"], [48, 56, "DURATION"]]}
+{"text": "2) TABLET LOSARTAN 625   1/2 Morning, 2 Evening\t15 Week", "entities": [[3, 22, "MEDICINE"], [25, 47, "DOSAGE"], [48, 55, "DURATION"]]}
+{"text": "8) SYRUP OKACET 375 1/2 Morning, 3 Afternoon (After Meal)\t19 Week", "entities": [[3, 19, "MEDICINE"], [20, 44, "DOSAGE"], [58, 65, "DURATION"]]}
+{"text": "1) TAB. PREDNISOLONE 375  2 Night\t20 Days (Tot:3 Cap)", "entities": [[3, 24, "MEDICINE"], [26, 33, "DOSAGE"], [34, 41, "DURATION"]]}
+{"text": "8) INJ MINICYCLINE 10MG  3 Night 19 Day", "entities": [[3, 23, "MEDICINE"], [25, 32, "DOSAGE"], [33, 39, "DURATION"]]}
+{"text": "5) SYP. LEVOLIN\t3 Evening (After Food)  15 Day", "entities": [[3, 15, "MEDICINE"], [16, 25, "DOSAGE"], [40, 46, "DURATION"]]}
+{"text": "4) TAB DICLOFENAC 1GM 2 Morning, 1 Evening (After Food) 10 Months", "entities": [[3, 21, "MEDICINE"], [22, 42, "DOSAGE"], [56, 65, "DURATION"]]}
+{"text": "3) INJ TERBINAFORCE 375\t2 Afternoon (After Meal) 18 Week", "entities": [[3, 23, "MEDICINE"], [24, 35, "DOSAGE"], [49, 56, "DURATION"]]}
+{"text": "8) TAB. TAMIFLU  1 Afternoon\t2 Days (Tot:23 Tab)", "entities": [[3, 15, "MEDICINE"], [17, 28, "DOSAGE"], [29, 35, "DURATION"]]}
+{"text": "1) OROPS ATENOLOL 10MG   3 Morning, 1 Night 14 Months", "entities": [[3, 22, "MEDICINE"], [25, 43, "DOSAGE"], [44, 53, "DURATION"]]}
+{"text": "4) TAB TAXIM 250  2 Afternoon, 2 Night (After Meal) 30 Weeks", "entities": [[3, 16, "MEDICINE"], [18, 38, "DOSAGE"], [52, 60, "DURATION"]]}
+{"text": "4) TABLET TAMIFLU 10/SR  2 Afternoon, 3 Evening (Before Food) 27 Day", "entities": [[3, 23, "MEDICINE"], [25, 47, "DOSAGE"], [62, 68, "DURATION"]]}
+{"text": "7) DROPS LEVOTHYROXINE 375 1/2 Afternoon, 1/2 Evening (After Food) 16 Weeks (Tot:9 ml)", "entities": [[3, 26, "MEDICINE"], [27, 53, "DOSAGE"], [67, 75, "DURATION"]]}
+{"text": "1) CAP. ONDANSETRON 40MG\t1/2 Morning, 3 Afternoon (After Meal) 28 Weeks", "entities": [[3, 24, "MEDICINE"], [25, 49, "DOSAGE"], [63, 71, "DURATION"]]}
+{"text": "3) CAP CLOPITAB 375   1/2 Night (Before Food)  13 Week", "entities": [[3, 19, "MEDICINE"], [22, 31, "DOSAGE"], [47, 54, "DURATION"]]}
+{"text": "5) TAB LEVOTHYROXINE 10/SR 2 Afternoon, 2 Evening 30 Day (Tot:16 ml)", "entities": [[3, 26, "MEDICINE"], [27, 49, "DOSAGE"], [50, 56, "DURATION"]]}
+{"text": "8) DROPS ELTROXIN 250   1/2 Afternoon (After Mea1) l0 Weeks (Tot:36 ml)", "entities": [[3, 21, "MEDICINE"], [24, 37, "DOSAGE"], [51, 59, "DURATION"]]}
+{"text": "8) SYRUP TAXIM 40MG   1 Morning, 3 Night\t11 Months (Tot:36 Tab)", "entities": [[3, 19, "MEDICINE"], [22, 40, "DOSAGE"], [41, 50, "DURATION"]]}
+{"text": "2) SYP SALBUTAMOL 250\t1 Morning, 1 Afternoon, 2 Evening (After Meal)\t15 Months", "entities": [[3, 21, "MEDICINE"], [22, 55, "DOSAGE"], [69, 78, "DURATION"]]}
+{"text": "5) TABLET CLOPITAB\t3 Morning  4 Week (Tot:10 ml)", "entities": [[3, 18, "MEDICINE"], [19, 28, "DOSAGE"], [30, 36, "DURATION"]]}
+{"text": "8) DROPS OMEPRAZOLE 650\t1/2 Night (After Meal)  6 Months", "entities": [[3, 23, "MEDICINE"], [24, 33, "DOSAGE"], [48, 56, "DURATION"]]}
+{"text": "7) CAP. TRAMADOL 625\t3 Morning, 1 Night\t9 Month", "entities": [[3, 20, "MEDICINE"], [21, 39, "DOSAGE"], [40, 47, "DURATION"]]}
+{"text": "7) OINT ATENOLOL 20MG  2 Morning, 2 Afternoon, 3 Evening (Before Food)\t23 Weeks", "entities": [[3, 21, "MEDICINE"], [23, 56, "DOSAGE"], [71, 79, "DURATION"]]}
+{"text": "6) SYP. OKACET 250 1 Morning, 1/2 Evening (After Food) 10 Days (Tot:52 ml)", "entities": [[3, 18, "MEDICINE"], [19, 41, "DOSAGE"], [55, 62, "DURATION"]]}
+{"text": "6) TAB SALBVTAMOL 200   1 Morning\t6 Months", "entities": [[3, 21, "MEDICINE"], [24, 33, "DOSAGE"], [34, 42, "DURATION"]]}
+{"text": "2) OINT MONOCEF 10MG   1/2 Night (Before Food)  5 Week (Tot:31 Cap)", "entities": [[3, 20, "MEDICINE"], [23, 32, "DOSAGE"], [48, 54, "DURATION"]]}
+{"text": "4) SYRUP OKACET 250  3 Morning, 1 Evening  3 Days", "entities": [[3, 19, "MEDICINE"], [21, 41, "DOSAGE"], [43, 49, "DURATION"]]}
+{"text": "5) CAP. TERBINAFORCE 625 1 Morning, 2 Afternoon, 3 Night (After Food) 22 Days (Tot:50 Cap)", "entities": [[3, 24, "MEDICINE"], [25, 56, "DOSAGE"], [70, 77, "DURATION"]]}
+{"text": "8) DROPS PYRIDOXINE 10/SR   1 Morning, 1/2 Afternoon (After Meal) 4 Days", "entities": [[3, 25, "MEDICINE"], [28, 52, "DOSAGE"], [66, 72, "DURATION"]]}
+{"text": "7) SYRUP LEVOTHYROXINE 10/SR 1/2 Morning, 3 Night (After Meal)  3 Months", "entities": [[3, 28, "MEDICINE"], [29, 49, "DOSAGE"], [64, 72, "DURATION"]]}
+{"text": "6) DROPS RANTAC  2 Afternoon, 1/2 Night (After Food) 27 Months (Tot:2 Tab)", "entities": [[3, 15, "MEDICINE"], [17, 39, "DOSAGE"], [53, 62, "DURATION"]]}
+{"text": "9) SYP TAMIFLU  3 Evening (Before Food) 25 Months", "entities": [[3, 14, "MEDICINE"], [16, 25, "DOSAGE"], [40, 49, "DURATION"]]}
+{"text": "8) OINT LEVOCETIRIZINE 625   1 Evening  14 Weeks (Tot:18 Cap)", "entities": [[3, 26, "MEDICINE"], [29, 38, "DOSAGE"], [40, 48, "DURATION"]]}
+{"text": "8) OINT ATENOLOL 10/SR  2 Morning, l Evening\t25 Week", "entities": [[3, 22, "MEDICINE"], [24, 44, "DOSAGE"], [45, 52, "DURATION"]]}
+{"text": "2) TAB. LEVOCETIRIZINE 12.5   3 Morning, 2 Afternoon (After Meal)\t2O Month", "entities": [[3, 27, "MEDICINE"], [30, 52, "DOSAGE"], [66, 74, "DURATION"]]}
+{"text": "9) CAPSULE M1NICYCLINE 100\t1 Morning, 1 Night (After Meal)\t7 Month", "entities": [[3, 26, "MEDICINE"], [27, 45, "DOSAGE"], [59, 66, "DURATION"]]}
+{"text": "9) INJ. TERBINAFORCE 375   1 Afternoon (After Meal)\t11 Months (Tot:56 ml)", "entities": [[3, 24, "MEDICINE"], [27, 38, "DOSAGE"], [52, 61, "DURATION"]]}
+{"text": "4) CAP ZINCOVIT 10/SR\t1/2 Morning  7 Week (Tot:59 Cap)", "entities": [[3, 21, "MEDICINE"], [22, 33, "DOSAGE"], [35, 41, "DURATION"]]}
+{"text": "4) SYP LOSARTAN 10/SR  1/2 Afternoon, 1/2 Night (Before Food) 6 Weeks (Tot:58 Cap)", "entities": [[3, 21, "MEDICINE"], [23, 47, "DOSAGE"], [62, 69, "DURATION"]]}
+{"text": "4) INJ. TAMIFLU 100\t3 Evening\t9 Day", "entities": [[3, 19, "MEDICINE"], [20, 29, "DOSAGE"], [30, 35, "DURATION"]]}
+{"text": "8) CAP OKACET 1GM  3 Morning, 3 Afternoon, 2 Night (After Food) 29 Day", "entities": [[3, 17, "MEDICINE"], [19, 50, "DOSAGE"], [64, 70, "DURATION"]]}
+{"text": "1) CAPSULE ALBENDAZOLE   1/2 Morning, 1/2 Night (After Meal)\t10 Month", "entities": [[3, 22, "MEDICINE"], [25, 47, "DOSAGE"], [61, 69, "DURATION"]]}
+{"text": "9) O1NT LEVOCETIRIZINE 5MG  1 Evening (After Food) 27 Week (Tot:9 Tab)", "entities": [[3, 26, "MEDICINE"], [28, 37, "DOSAGE"], [51, 58, "DURATION"]]}
+{"text": "3) SYP. LEVOTHYROXINE 650 3 Morning\t16 Months", "entities": [[3, 25, "MEDICINE"], [26, 35, "DOSAGE"], [36, 45, "DURATION"]]}
+{"text": "9) TAB. TRAMADOL 2OMG\tl/2 Evening (After Meal)  3 Month", "entities": [[3, 21, "MEDICINE"], [22, 33, "DOSAGE"], [48, 55, "DURATION"]]}
+{"text": "4) TAB LEV0L1N 500   l Evening (Before Food)\t23 Months", "entities": [[3, 18, "MEDICINE"], [21, 30, "DOSAGE"], [45, 54, "DURATION"]]}
+{"text": "2) SYRVP CLARITHROMYCIN 250   2 Morning, 1 Afternoon 6 Month (Tot:3 Cap)", "entities": [[3, 27, "MEDICINE"], [30, 52, "DOSAGE"], [53, 60, "DURATION"]]}
+{"text": "7) TABLET OKACET 5O0 1/2 Night l0 Weeks", "entities": [[3, 20, "MEDICINE"], [21, 30, "DOSAGE"], [31, 39, "DURATION"]]}
+{"text": "3) CAP TRAMADOL 5MG 2 Evening (After Meal)  30 Months (Tot:8 Tab)", "entities": [[3, 19, "MEDICINE"], [20, 29, "DOSAGE"], [44, 53, "DURATION"]]}
+{"text": "7) INJ. PYRIDOXINE 1O/5R 1 Evening, 2 Night (After Meal) 4 Week", "entities": [[3, 24, "MEDICINE"], [25, 43, "DOSAGE"], [57, 63, "DURATION"]]}
+{"text": "4) SYP CLOPITAB   2 Afternoon, 1/2 Evening, 1 Night  20 Month (Tot:26 Tab)", "entities": [[3, 15, "MEDICINE"], [18, 51, "DOSAGE"], [53, 61, "DURATION"]]}
+{"text": "1) TAB ATENOLOL 625 2 Morning, 3 Afternoon\t4 Month", "entities": [[3, 19, "MEDICINE"], [20, 42, "DOSAGE"], [43, 50, "DURATION"]]}
+{"text": "5) INJ TAMIFLU 5MG\t2 Evening, 1 Night  18 Day (Tot:10 ml)", "entities": [[3, 18, "MEDICINE"], [19, 37, "DOSAGE"], [39, 45, "DURATION"]]}
+{"text": "3) TAB CLARITHROMYCIN 20MG  2 Morning, 3 Evening 15 Week", "entities": [[3, 26, "MEDICINE"], [28, 48, "DOSAGE"], [49, 56, "DURATION"]]}
+{"text": "8) SYP. MINICYCLINE 625 1/2 Evening (After Food)  5 Week", "entities": [[3, 23, "MEDICINE"], [24, 35, "DOSAGE"], [50, 56, "DURATION"]]}
+{"text": "4) DROPS PREDNISOLONE 1GM\t1/2 Morning, 1/2 Night (After Meal)\t27 Day (Tot:50 Cap)", "entities": [[3, 25, "MEDICINE"], [26, 48, "DOSAGE"], [62, 68, "DURATION"]]}
+{"text": "4) INJ RANTAC 500   1 Night (After Meal)  26 Months", "entities": [[3, 17, "MEDICINE"], [20, 27, "DOSAGE"], [42, 51, "DURATION"]]}
+{"text": "4) SYP DICLOFENAC 20MG\t1/2 Morning, 1/2 Evening (Before Food)\t1 Days", "entities": [[3, 22, "MEDICINE"], [23, 47, "DOSAGE"], [62, 68, "DURATION"]]}
+{"text": "5) SYP CLOPITAB 20MG   3 Evening, 1/2 Night 26 Months (Tot:23 ml)", "entities": [[3, 20, "MEDICINE"], [23, 43, "DOSAGE"], [44, 53, "DURATION"]]}
+{"text": "8) CAP. RANTAC 100 1/2 Morning, 3 Evening (Before Food)\t29 Days", "entities": [[3, 18, "MEDICINE"], [19, 41, "DOSAGE"], [56, 63, "DURATION"]]}
+{"text": "7) TAB TERBINAFORCE 375  1 Night (Before Food)\t11 Week", "entities": [[3, 23, "MEDICINE"], [25, 32, "DOSAGE"], [47, 54, "DURATION"]]}
+{"text": "4) OINT TERBINAFORCE 250\t2 Evening (After Meal) 14 Months", "entities": [[3, 24, "MEDICINE"], [25, 34, "DOSAGE"], [48, 57, "DURATION"]]}
+{"text": "3) TABLET ATENOLOL 10/SR\t1 Morning, 1 Afternoon, 1/2 Evening (After Meal) 25 Months", "entities": [[3, 24, "MEDICINE"], [25, 60, "DOSAGE"], [74, 83, "DURATION"]]}
+{"text": "9) INJ. ELTROXIN 250\t1/2 Afternoon 12 Month", "entities": [[3, 20, "MEDICINE"], [21, 34, "DOSAGE"], [35, 43, "DURATION"]]}
+{"text": "6) SYRVP TAMIFLU 20MG   1/2 Morning, 3 Evening  25 Days", "entities": [[3, 21, "MEDICINE"], [24, 46, "DOSAGE"], [48, 55, "DURATION"]]}
+{"text": "6) CAPSULE PREDNISOLONE 2 Morning, 1/2 Evening (After Meal)  1 Month (Tot:49 Cap)", "entities": [[3, 23, "MEDICINE"], [24, 46, "DOSAGE"], [61, 68, "DURATION"]]}
+{"text": "4) INJ PREDNISOLONE 650 1/2 Morning (Before Food)  15 Months", "entities": [[3, 23, "MEDICINE"], [24, 35, "DOSAGE"], [51, 60, "DURATION"]]}
+{"text": "7) OINT ALBENDAZOLE 10/SR  2 Evening, 1 Night (After Food)\t19 Days", "entities": [[3, 25, "MEDICINE"], [27, 45, "DOSAGE"], [59, 66, "DURATION"]]}
+{"text": "6) INJ DICLOFENAC 40MG 1/2 Morning, 3 Night (After Food)\t28 Weeks", "entities": [[3, 22, "MEDICINE"], [23, 43, "DOSAGE"], [57, 65, "DURATION"]]}
+{"text": "7) SYP MINICYCLINE 250  1/2 Morning, 1/2 Afternoon (After Meal)\t19 Weeks", "entities": [[3, 22, "MEDICINE"], [24, 50, "DOSAGE"], [64, 72, "DURATION"]]}
+{"text": "1) DROPS PREDNISOLONE 10MG   3 Night  10 Day", "entities": [[3, 26, "MEDICINE"], [29, 36, "DOSAGE"], [38, 44, "DURATION"]]}
+{"text": "6) DROPS LEVOCETIRIZINE 5MG\t3 Morning, 1 Afternoon (After Meal)  26 Week (Tot:38 Tab)", "entities": [[3, 27, "MEDICINE"], [28, 50, "DOSAGE"], [65, 72, "DURATION"]]}
+{"text": "9) CAP. TRAMADOL\t3 Afternoon, 1 Evening\t22 Day", "entities": [[3, 16, "MEDICINE"], [17, 39, "DOSAGE"], [40, 46, "DURATION"]]}
+{"text": "8) CAP CLARITHR0MYCIN 500  1/2 Afternoon\t21 Months (Tot:40 Cap)", "entities": [[3, 25, "MEDICINE"], [27, 40, "DOSAGE"], [41, 50, "DURATION"]]}
+{"text": "4) SYP. LOSARTAN 250   2 Afternoon\t27 Days", "entities": [[3, 20, "MEDICINE"], [23, 34, "DOSAGE"], [35, 42, "DURATION"]]}
+{"text": "7) CAPSULE DICLOFENAC 100\t1 Evening, 3 Night (After Meal)\t8 Week (Tot:19 Cap)", "entities": [[3, 25, "MEDICINE"], [26, 44, "DOSAGE"], [58, 64, "DURATION"]]}
+{"text": "4) TAB. LOSARTAN 10/SR  1 Afternoon, 3 Evening, 2 Night (After Food)  13 Days", "entities": [[3, 22, "MEDICINE"], [24, 55, "DOSAGE"], [70, 77, "DURATION"]]}
+{"text": "6) TAB MINICYCLINE 1/2 Morning  6 Week (Tot:57 Tab)", "entities": [[3, 18, "MEDICINE"], [19, 30, "DOSAGE"], [32, 38, "DURATION"]]}
+{"text": "3) 1NJ. 2INCOVIT 2O0 1/2 Evening  30 Month", "entities": [[3, 20, "MEDICINE"], [21, 32, "DOSAGE"], [34, 42, "DURATION"]]}
+{"text": "2) TAB. TRAMADOL 375  2 Afternoon 26 Month (Tot:21 Tab)", "entities": [[3, 20, "MEDICINE"], [22, 33, "DOSAGE"], [34, 42, "DURATION"]]}
+{"text": "2) SYP. ALBENDAZOLE   1/2 Morning, 1/2 Afternoon (Before Food) 15 Weeks", "entities": [[3, 19, "MEDICINE"], [22, 48, "DOSAGE"], [63, 71, "DURATION"]]}
+{"text": "5) TAB. MINICYCLINE   1/2 Afternoon\t8 Days", "entities": [[3, 19, "MEDICINE"], [22, 35, "DOSAGE"], [36, 42, "DURATION"]]}
+{"text": "3) DROPS ATENOLOL 40MG\t3 Afternoon, 2 Evening, 3 Night (After Food)  2 Weeks (Tot:54 ml)", "entities": [[3, 22, "MEDICINE"], [23, 54, "DOSAGE"], [69, 76, "DURATION"]]}
+{"text": "3) CAP. MONTAIR 100   1 Morning\t3O Week", "entities": [[3, 19, "MEDICINE"], [22, 31, "DOSAGE"], [32, 39, "DURATION"]]}
+{"text": "6) SYP MONTAIR 100  1 Morning (Before Food) 14 Weeks", "entities": [[3, 18, "MEDICINE"], [20, 29, "DOSAGE"], [44, 52, "DURATION"]]}
+{"text": "4) SYP MINICYCLINE 625  3 Night 28 Months", "entities": [[3, 22, "MEDICINE"], [24, 31, "DOSAGE"], [32, 41, "DURATION"]]}
+{"text": "3) TAB SALBUTAMOL 1/2 Morning, 2 Afternoon, 1/2 Evening\t18 Month", "entities": [[3, 17, "MEDICINE"], [18, 55, "DOSAGE"], [56, 64, "DURATION"]]}
+{"text": "8) CAPSULE RANTAC 250 2 Morning, 1 Evening\t29 Days", "entities": [[3, 21, "MEDICINE"], [22, 42, "DOSAGE"], [43, 50, "DURATION"]]}
+{"text": "4) INJ. SALBUTAMOL   1/2 Morning, 1/2 Evening 22 Weeks", "entities": [[3, 18, "MEDICINE"], [21, 45, "DOSAGE"], [46, 54, "DURATION"]]}
+{"text": "2) TABLET RANTAC   1 Night  B Days", "entities": [[3, 16, "MEDICINE"], [19, 26, "DOSAGE"], [28, 34, "DURATION"]]}
+{"text": "5) OINT OKACET 1GM 3 Evening\t29 Day", "entities": [[3, 18, "MEDICINE"], [19, 28, "DOSAGE"], [29, 35, "DURATION"]]}
+{"text": "3) TAB. ELTROXIN 40MG\t3 Afternoon (Before Food)  17 Day", "entities": [[3, 21, "MEDICINE"], [22, 33, "DOSAGE"], [49, 55, "DURATION"]]}
+{"text": "4) CAPSULE MONOCEF 375\t2 Evening (After Meal)  16 Week (Tot:41 Tab)", "entities": [[3, 22, "MEDICINE"], [23, 32, "DOSAGE"], [47, 54, "DURATION"]]}
+{"text": "3) TAB. PREDNISOLONE 40MG   1 Morning (After Meal)\t21 Week", "entities": [[3, 25, "MEDICINE"], [28, 37, "DOSAGE"], [51, 58, "DURATION"]]}
+{"text": "2) TAB. LEVOCETIRIZINE 200\t1 Morning, 1 Evening (After Food) 9 Days (Tot:29 Cap)", "entities": [[3, 26, "MEDICINE"], [27, 47, "DOSAGE"], [61, 67, "DURATION"]]}
+{"text": "3) INJ. SALBUTAMOL 12.5  3 Evening, 3 Night  24 Months", "entities": [[3, 23, "MEDICINE"], [25, 43, "DOSAGE"], [45, 54, "DURATION"]]}
+{"text": "B) SYP TERBINAFORCE\t1/2 Evening\t23 Weeks (Tot:51 ml)", "entities": [[3, 19, "MEDICINE"], [20, 31, "DOSAGE"], [32, 40, "DURATION"]]}
+{"text": "4) INJ MONTAIR 1GM  3 Morning, 2 Afternoon  29 Months", "entities": [[3, 18, "MEDICINE"], [20, 42, "DOSAGE"], [44, 53, "DURATION"]]}
+{"text": "1) TABLET LEV0CET1RIZINE\t1/2 Evening, 1/2 Night\t25 Day", "entities": [[3, 24, "MEDICINE"], [25, 47, "DOSAGE"], [48, 54, "DURATION"]]}
+{"text": "6) TA8LET MONTAIR 20M6 3 Afternoon, 1 Night  28 Week (Tot:51 ml)", "entities": [[3, 22, "MEDICINE"], [23, 43, "DOSAGE"], [45, 52, "DURATION"]]}
+{"text": "3) CAPSVLE LOSARTAN 650  2 Morning, 2 Nigbt (After Meal)\t11 Months", "entities": [[3, 23, "MEDICINE"], [25, 43, "DOSAGE"], [57, 66, "DURATION"]]}
+{"text": "4) INJ LEVOLIN 20MG\t1 Morning, 1/2 Evening, 1 Night (After Food)  3 Week", "entities": [[3, 19, "MEDICINE"], [20, 51, "DOSAGE"], [66, 72, "DURATION"]]}
+{"text": "6) SYP. TAXIM\t3 Morning, 2 Afternoon (Before Food) 29 Month", "entities": [[3, 13, "MEDICINE"], [14, 36, "DOSAGE"], [51, 59, "DURATION"]]}
+{"text": "4) INJ. MONTAIR 20MG   1 Evening\t9 Week (Tot:29 Tab)", "entities": [[3, 20, "MEDICINE"], [23, 32, "DOSAGE"], [33, 39, "DURATION"]]}
+{"text": "2) OINT OKACET 250\t2 Morning, 3 Evening (After Meal)\t17 Months (Tot:42 Tab)", "entities": [[3, 18, "MEDICINE"], [19, 39, "DOSAGE"], [53, 62, "DURATION"]]}
+{"text": "9) TAB TERBINAFORCE 5MG  2 Afternoon, 1 Evening (After Food) 27 Week", "entities": [[3, 23, "MEDICINE"], [25, 47, "DOSAGE"], [61, 68, "DURATION"]]}
+{"text": "2) CAP LEVOCETIRIZINE 10/SR  2 Morning, 2 Afternoon 10 Day (Tot:31 Tab)", "entities": [[3, 27, "MEDICINE"], [29, 51, "DOSAGE"], [52, 58, "DURATION"]]}
+{"text": "8) TAB. CLOPITAB 12.5   2 Morning\t13 Week", "entities": [[3, 21, "MEDICINE"], [24, 33, "DOSAGE"], [34, 41, "DURATION"]]}
+{"text": "6) OINT LEVOTHYROXINE 10MG\t2 Afternoon, 3 Evening (After Meal)\t26 Weeks (Tot:32 ml)", "entities": [[3, 26, "MEDICINE"], [27, 49, "DOSAGE"], [63, 71, "DURATION"]]}
+{"text": "9) INJ. PREDNISOLONE 625 1/2 Night (Before Food)  20 Weeks (Tot:14 ml)", "entities": [[3, 24, "MEDICINE"], [25, 34, "DOSAGE"], [50, 58, "DURATION"]]}
+{"text": "3) DROPS OKACET  1 Morning, 1 Afternoon, 3 Evening  7 Day (Tot:12 ml)", "entities": [[3, 15, "MEDICINE"], [17, 50, "DOSAGE"], [52, 57, "DURATION"]]}
+{"text": "1) DROPS ONDANSETRON 250   1 Morning, 1/2 Afternoon, 2 Evening 12 Day (Tot:2 Cap)", "entities": [[3, 24, "MEDICINE"], [27, 62, "DOSAGE"], [63, 69, "DURATION"]]}
+{"text": "6) DROPS MINICYCLINE 1GM 3 Evening  7 Day", "entities": [[3, 24, "MEDICINE"], [25, 34, "DOSAGE"], [36, 41, "DURATION"]]}
+{"text": "9) INJ ATENOLOL 20MG 1/2 Morning, 1/2 Afternoon, 2 Night (After Food)\t19 Week (Tot:41 Tab)", "entities": [[3, 20, "MEDICINE"], [21, 56, "DOSAGE"], [70, 77, "DURATION"]]}
+{"text": "7) SYP. OKACET 40MG 3 Evening (After Food)\t21 Month", "entities": [[3, 19, "MEDICINE"], [20, 29, "DOSAGE"], [43, 51, "DURATION"]]}
+{"text": "6) INJ. RANTAC 10MG 1/2 Afternoon, 2 Night 23 Day", "entities": [[3, 19, "MEDICINE"], [20, 42, "DOSAGE"], [43, 49, "DURATION"]]}
+{"text": "4) SYP OMEPRAZOLE 20MG\t1 Morning (Before Food)  10 Weeks (Tot:7 ml)", "entities": [[3, 22, "MEDICINE"], [23, 32, "DOSAGE"], [48, 56, "DURATION"]]}
+{"text": "3) SYRUP MINICYCLINE 20MG\t3 Evening, l/2 Night (After Meal)  23 Days", "entities": [[3, 25, "MEDICINE"], [26, 46, "DOSAGE"], [61, 68, "DURATION"]]}
+{"text": "8) CAP. SALBUTAMOL 20MG  3 Evening, 1/2 Night\t16 Months", "entities": [[3, 23, "MEDICINE"], [25, 45, "DOSAGE"], [46, 55, "DURATION"]]}
+{"text": "3) CAPSULE TRAMADOL 5MG\t3 Morning, 2 Evening\t4 Month", "entities": [[3, 23, "MEDICINE"], [24, 44, "DOSAGE"], [45, 52, "DURATION"]]}
+{"text": "5) CAP. LEVOLIN 1GM  2 Evening, 3 Night\t24 Days", "entities": [[3, 19, "MEDICINE"], [21, 39, "DOSAGE"], [40, 47, "DURATION"]]}
+{"text": "3) INJ TAXIM 10MG   1/2 Morning 23 Week (Tot:4B ml)", "entities": [[3, 17, "MEDICINE"], [20, 31, "DOSAGE"], [32, 39, "DURATION"]]}
+{"text": "2) SYRUP TAXIM 100  2 Morning, 3 Afternoon 3 Month", "entities": [[3, 18, "MEDICINE"], [20, 42, "DOSAGE"], [43, 50, "DURATION"]]}
+{"text": "2) TAB TRAMAOOL 250  3 Morning, 1/2 Afternoon, 1 Evening (After Food) 29 Days", "entities": [[3, 19, "MEDICINE"], [21, 56, "DOSAGE"], [70, 77, "DURATION"]]}
+{"text": "2) SYRUP LOSARTAN 20MG l/2 Evening 21 Week", "entities": [[3, 22, "MEDICINE"], [23, 34, "DOSAGE"], [35, 42, "DURATION"]]}
+{"text": "3) TAB RANTAC   3 Morning 18 Month (Tot:3 ml)", "entities": [[3, 13, "MEDICINE"], [16, 25, "DOSAGE"], [26, 34, "DURATION"]]}
+{"text": "7) CAP. ELTROXIN 650 1 Morning, 2 Night\t19 Day", "entities": [[3, 20, "MEDICINE"], [21, 39, "DOSAGE"], [40, 46, "DURATION"]]}
+{"text": "6) INJ LOSARTAN 375\t1/2 Morning, 1/2 Afternoon, 1 Evening (After Meal)\t4 Weeks (Tot:39 Cap)", "entities": [[3, 19, "MEDICINE"], [20, 57, "DOSAGE"], [71, 78, "DURATION"]]}
+{"text": "5) CAP. ELTROXIN\t2 Evening, 2 Night (After Food) 3 Weeks (Tot:54 ml)", "entities": [[3, 16, "MEDICINE"], [17, 35, "DOSAGE"], [49, 56, "DURATION"]]}
+{"text": "9) INJ ELTROXIN 625\t2 Afternoon, 3 Evening 2 Months (Tot:10 Cap)", "entities": [[3, 19, "MEDICINE"], [20, 42, "DOSAGE"], [43, 51, "DURATION"]]}
+{"text": "1) INJ. LOSARTAN 12.5 3 Morning, 3 Afternoon (After Food)  10 Months (Tot:4 Cap)", "entities": [[3, 21, "MEDICINE"], [22, 44, "DOSAGE"], [59, 68, "DURATION"]]}
+{"text": "6) TAB. OMEPRAZOLE 65O   3 Afternoon (After Meal)  12 Month", "entities": [[3, 22, "MEDICINE"], [25, 36, "DOSAGE"], [51, 59, "DURATION"]]}
+{"text": "8) CAP. ATENOLOL 500 3 Night 30 Months", "entities": [[3, 20, "MEDICINE"], [21, 28, "DOSAGE"], [29, 38, "DURATION"]]}
+{"text": "5) INJ OMEPRAZOLE 40MG\t2 Evening (After Food) 10 Week (Tot:28 Tab)", "entities": [[3, 22, "MEDICINE"], [23, 32, "DOSAGE"], [46, 53, "DURATION"]]}
+{"text": "7) CAP. ALBENDAZOLE 650  1 Morning, 1 Afternoon, 3 Evening (Before Food)  1 Week (Tot:37 Cap)", "entities": [[3, 23, "MEDICINE"], [25, 58, "DOSAGE"], [74, 80, "DURATION"]]}
+{"text": "9) OINT MONOCEF 10MG\t1/2 Afternoon, 1 Night\t4 Day (Tot:47 Tab)", "entities": [[3, 20, "MEDICINE"], [21, 43, "DOSAGE"], [44, 49, "DURATION"]]}
+{"text": "8) CAPSULE TAXIM 20MG 3 Morning, 3 Afternoon (Before Food)  3 Days", "entities": [[3, 21, "MEDICINE"], [22, 44, "DOSAGE"], [60, 66, "DURATION"]]}
+{"text": "4) CAP MINICYCLINE 10MG\t1 Morning 18 Months", "entities": [[3, 23, "MEDICINE"], [24, 33, "DOSAGE"], [34, 43, "DURATION"]]}
+{"text": "3) CAPSULE MINICYCLINE 500\t3 Morning, 1 Evening  1 Day", "entities": [[3, 26, "MEDICINE"], [27, 47, "DOSAGE"], [49, 54, "DURATION"]]}
+{"text": "3) INJ. CLOPITAB 20MG 2 Afternoon (After Meal)  1l Days", "entities": [[3, 21, "MEDICINE"], [22, 33, "DOSAGE"], [48, 55, "DURATION"]]}
+{"text": "6) TABLET TAXIM  2 Morning, 1 Afternoon, 2 Evening 29 Month (Tot:58 Cap)", "entities": [[3, 15, "MEDICINE"], [17, 50, "DOSAGE"], [51, 59, "DURATION"]]}
+{"text": "4) INJ ONDANSETRON 625  3 Morning 3 Day (Tot:56 m1)", "entities": [[3, 22, "MEDICINE"], [24, 33, "DOSAGE"], [34, 39, "DURATION"]]}
+{"text": "3) CAPSULE TAMIFLU 12.5  3 Night 27 Week", "entities": [[3, 23, "MEDICINE"], [25, 32, "DOSAGE"], [33, 40, "DURATION"]]}
+{"text": "5) INJ PYRIDOXINE 1GM 3 Morning, 3 Afternoon (After Mea1) 28 Weeks", "entities": [[3, 21, "MEDICINE"], [22, 44, "DOSAGE"], [58, 66, "DURATION"]]}
+{"text": "2) CAP OKACET 375\t2 Afternoon\t2 Month", "entities": [[3, 17, "MEDICINE"], [18, 29, "DOSAGE"], [30, 37, "DURATION"]]}
+{"text": "7) DROPS TAMIFLU 1 Morning  7 Months", "entities": [[3, 16, "MEDICINE"], [17, 26, "DOSAGE"], [28, 36, "DURATION"]]}
+{"text": "7) SYP. TERBINAF0RCE\t1 Night  5 Months", "entities": [[3, 20, "MEDICINE"], [21, 28, "DOSAGE"], [30, 38, "DURATION"]]}
+{"text": "9) TAB PREDNISOLONE 650\t1 Morning, 3 Afternoon, 3 Night\t4 Month", "entities": [[3, 23, "MEDICINE"], [24, 55, "DOSAGE"], [56, 63, "DURATION"]]}
+{"text": "6) TABLET SALBUTAMOL   1 Afternoon, 2 Night\t17 Week", "entities": [[3, 20, "MEDICINE"], [23, 43, "DOSAGE"], [44, 51, "DURATION"]]}
+{"text": "5) TABLET CLOPITAB 100  1 Night (After Meal) 4 Day", "entities": [[3, 22, "MEDICINE"], [24, 31, "DOSAGE"], [45, 50, "DURATION"]]}
+{"text": "6) CAP ELTROXIN 12.5  3 Evening  28 Month", "entities": [[3, 20, "MEDICINE"], [22, 31, "DOSAGE"], [33, 41, "DURATION"]]}
+{"text": "4) CAP. MONOCEF 20MG  3 Afternoon\t11 Day", "entities": [[3, 20, "MEDICINE"], [22, 33, "DOSAGE"], [34, 40, "DURATION"]]}
+{"text": "5) CAP TRAMADOL 375  2 Morning (Before Food)\t14 Days (Tot:33 ml)", "entities": [[3, 19, "MEDICINE"], [21, 30, "DOSAGE"], [45, 52, "DURATION"]]}
+{"text": "7) CAP. LEVOTHYROXINE 5MG\t2 Morning, 2 Night (Before Food)  15 Weeks (Tot:10 ml)", "entities": [[3, 25, "MEDICINE"], [26, 44, "DOSAGE"], [60, 68, "DURATION"]]}
+{"text": "4) INJ. OMEPRAZ0LE 5MG 3 Night 9 Month", "entities": [[3, 22, "MEDICINE"], [23, 30, "DOSAGE"], [31, 38, "DURATION"]]}
+{"text": "4) SYRUP SALBVTAMOL l0MG  3 Night (After Meal)  8 Month", "entities": [[3, 24, "MEDICINE"], [26, 33, "DOSAGE"], [48, 55, "DURATION"]]}
+{"text": "7) TABLET MONTAIR 10/SR\t1 Afternoon  20 Day", "entities": [[3, 23, "MEDICINE"], [24, 35, "DOSAGE"], [37, 43, "DURATION"]]}
+{"text": "S) CAPSULE MONTAIR\t2 Evening, 1 Night (After Meal)\t9 Day (Tot:13 ml)", "entities": [[3, 18, "MEDICINE"], [19, 37, "DOSAGE"], [51, 56, "DURATION"]]}
+{"text": "4) INJ. ATENOLOL 250  1/2 Evening (After Meal)  30 Months (Tot:17 ml)", "entities": [[3, 20, "MEDICINE"], [22, 33, "DOSAGE"], [48, 57, "DURATION"]]}
+{"text": "2) SYP ONDANSETRON 100\t3 Evening (After Food)\t6 Weeks", "entities": [[3, 22, "MEDICINE"], [23, 32, "DOSAGE"], [46, 53, "DURATION"]]}
+{"text": "8) OINT LOSARTAN 10/SR  2 Afternoon  20 Weeks (Tot:17 Tab)", "entities": [[3, 22, "MEDICINE"], [24, 35, "DOSAGE"], [37, 45, "DURATION"]]}
+{"text": "5) SYRUP RANTAC 200 1 Afternoon (After Meal)\t23 Week (Tot:50 Tab)", "entities": [[3, 19, "MEDICINE"], [20, 31, "DOSAGE"], [45, 52, "DURATION"]]}
+{"text": "4) SYP. ALBENDAZOLE 1O/SR  3 Evening (After Food) 29 Days", "entities": [[3, 25, "MEDICINE"], [27, 36, "DOSAGE"], [50, 57, "DURATION"]]}
+{"text": "7) SYP. MINICYCLINE  1 Afternoon, 3 Evening\t3 Day (Tot:5O Cap)", "entities": [[3, 19, "MEDICINE"], [21, 43, "DOSAGE"], [44, 49, "DURATION"]]}
+{"text": "6) CAP. LEVOCETIRIZINE 10/SR  3 Night (After Meal)\t15 Week", "entities": [[3, 28, "MEDICINE"], [30, 37, "DOSAGE"], [51, 58, "DURATION"]]}
+{"text": "7) TABLET PREDNIS0LONE 12.5   l Evening, 1/2 Night  5 Months", "entities": [[3, 27, "MEDICINE"], [30, 50, "DOSAGE"], [52, 60, "DURATION"]]}
+{"text": "5) CAP LOSARTAN 625\t2 Morning (After Food)  14 Month (Tot:19 ml)", "entities": [[3, 19, "MEDICINE"], [20, 29, "DOSAGE"], [44, 52, "DURATION"]]}
+{"text": "4) CAP. ALBENDAZOLE 20MG  2 Afternoon (Before Food)\t6 Weeks (Tot:5 ml)", "entities": [[3, 24, "MEDICINE"], [26, 37, "DOSAGE"], [52, 59, "DURATION"]]}
+{"text": "4) INJ. RANTAC 10MG   1/2 Evening (Before Food)  23 Day", "entities": [[3, 19, "MEDICINE"], [22, 33, "DOSAGE"], [49, 55, "DURATION"]]}
+{"text": "4) CAP ATENOLOL\t1 Morning, 1 Afternoon, 3 Night 16 Weeks", "entities": [[3, 15, "MEDICINE"], [16, 47, "DOSAGE"], [48, 56, "DURATION"]]}
+{"text": "3) DR0PS MONTAIR 200  2 Morning, 2 Evening 26 Montb", "entities": [[3, 20, "MEDICINE"], [22, 42, "DOSAGE"], [43, 51, "DURATION"]]}
+{"text": "5) SYP PYRIDOXINE   3 Morning, 2 Afternoon, 1/2 Evening (Before Food)\t1 Days (Tot:50 Cap)", "entities": [[3, 17, "MEDICINE"], [20, 55, "DOSAGE"], [70, 76, "DURATION"]]}
+{"text": "4) INJ. ALBENDAZOLE 12.5\t2 Afternoon\t25 Month", "entities": [[3, 24, "MEDICINE"], [25, 36, "DOSAGE"], [37, 45, "DURATION"]]}
+{"text": "3) TAB TAMIFLU   3 Afternoon, 2 Night\t26 Month (Tot:4 Cap)", "entities": [[3, 14, "MEDICINE"], [17, 37, "DOSAGE"], [38, 46, "DURATION"]]}
+{"text": "1) TAB CLAR1THROMYCIN   2 Evening, 1/2 Night (After Food) 27 Months (Tot:4 Tab)", "entities": [[3, 21, "MEDICINE"], [24, 44, "DOSAGE"], [58, 67, "DURATION"]]}
+{"text": "1) CAP PREDNISOLONE 200  2 Morning, 1 Evening (After Food) 14 Week (Tot:6 Cap)", "entities": [[3, 23, "MEDICINE"], [25, 45, "DOSAGE"], [59, 66, "DURATION"]]}
+{"text": "9) OINT OKACET 12.5\t2 Morning, 3 Afternoon, 1 Evening 30 Months", "entities": [[3, 19, "MEDICINE"], [20, 53, "DOSAGE"], [54, 63, "DURATION"]]}
+{"text": "4) INJ. OKACET 12.5 2 Morning, 2 Evening (Before Food)\t29 Months (Tot:8 Cap)", "entities": [[3, 19, "MEDICINE"], [20, 40, "DOSAGE"], [55, 64, "DURATION"]]}
+{"text": "4) SYRUP OKACET 200   1 Morning (After Food)\t18 Weeks (Tot:15 m1)", "entities": [[3, 19, "MEDICINE"], [22, 31, "DOSAGE"], [45, 53, "DURATION"]]}
+{"text": "2) INJ. PREDN1SOLONE 100\t1 Afternoon, 1/2 Night\t11 Month (Tot:11 Tab)", "entities": [[3, 24, "MEDICINE"], [25, 47, "DOSAGE"], [48, 56, "DURATION"]]}
+{"text": "4) CAPSULE MINICYCLINE 10/SR 1 Evening, 1/2 Night (After Food) 25 Day", "entities": [[3, 28, "MEDICINE"], [29, 49, "DOSAGE"], [63, 69, "DURATION"]]}
+{"text": "1) SYP OKACET 2 Afternoon (After Food) 28 Day", "entities": [[3, 13, "MEDICINE"], [14, 25, "DOSAGE"], [39, 45, "DURATION"]]}
+{"text": "8) SYP TAMIFLU 625\t1/2 Afternoon, 3 Night 20 Days (Tot:54 Cap)", "entities": [[3, 18, "MEDICINE"], [19, 41, "DOSAGE"], [42, 49, "DURATION"]]}
+{"text": "8) CAPSULE MINICYCLINE 10MG  2 Afternoon\t17 Weeks (Tot:45 Cap)", "entities": [[3, 27, "MEDICINE"], [29, 40, "DOSAGE"], [41, 49, "DURATION"]]}
+{"text": "2) INJ. RANTAC 20MG   1 Morning, 2 Afternoon, 2 Night (Before Food)  22 Week", "entities": [[3, 19, "MEDICINE"], [22, 53, "DOSAGE"], [69, 76, "DURATION"]]}
+{"text": "3) DROPS MONOCEF   2 Afternoon, 3 Night\t25 Months (Tot:55 Tab)", "entities": [[3, 16, "MEDICINE"], [19, 39, "DOSAGE"], [40, 49, "DURATION"]]}
+{"text": "9) TAB PREDNISOLONE   1 Morning, 2 Evening (Before Food)  12 Week (Tot:47 Tab)", "entities": [[3, 19, "MEDICINE"], [22, 42, "DOSAGE"], [58, 65, "DURATION"]]}
+{"text": "7) SYP TRAMAD0L\t3 Evening (Before Food) 21 Months", "entities": [[3, 15, "MEDICINE"], [16, 25, "DOSAGE"], [40, 49, "DURATION"]]}
+{"text": "5) TABLET ZINCOVIT 10MG  1/2 Afternoon, 3 Night (After Food) 9 Days", "entities": [[3, 23, "MEDICINE"], [25, 47, "DOSAGE"], [61, 67, "DURATION"]]}
+{"text": "6) INJ. OMEPRAZOLE 200\t1 Afternoon  30 Week", "entities": [[3, 22, "MEDICINE"], [23, 34, "DOSAGE"], [36, 43, "DURATION"]]}
+{"text": "3) INJ. ELTROXIN 10MG  1 Morning, l/2 Afternoon (After Food) 8 Weeks", "entities": [[3, 21, "MEDICINE"], [23, 47, "DOSAGE"], [61, 68, "DURATION"]]}
+{"text": "8) INJ. OKACET  1/2 Morning  28 Weeks (Tot:59 ml)", "entities": [[3, 14, "MEDICINE"], [16, 27, "DOSAGE"], [29, 37, "DURATION"]]}
+{"text": "9) TABLET M1NICYCL1NE 250\t1 Evening\t6 Month (Tot:29 ml)", "entities": [[3, 25, "MEDICINE"], [26, 35, "DOSAGE"], [36, 43, "DURATION"]]}
+{"text": "9) CAP CLOPITAB 5MG 2 Morning (After Food)  7 Month (Tot:11 Tab)", "entities": [[3, 19, "MEDICINE"], [20, 29, "DOSAGE"], [44, 51, "DURATION"]]}
+{"text": "1) TAB. TAMIFLU 1GM 2 Evening (After Meal)  3 Days", "entities": [[3, 19, "MEDICINE"], [20, 29, "DOSAGE"], [44, 50, "DURATION"]]}
+{"text": "9) TABLET ELTROXIN   3 Morning, 2 Evening (After Food)\t4 Day", "entities": [[3, 18, "MEDICINE"], [21, 41, "DOSAGE"], [55, 60, "DURATION"]]}
+{"text": "7) CAP RANTAC 100 1/2 Night (After Food) 25 Months", "entities": [[3, 17, "MEDICINE"], [18, 27, "DOSAGE"], [41, 50, "DURATION"]]}
+{"text": "3) CAP. OMEPRAZOLE 10MG   1/2 Morning, 1 Night (After Food)  9 Weeks", "entities": [[3, 23, "MEDICINE"], [26, 46, "DOSAGE"], [61, 68, "DURATION"]]}
+{"text": "7) TABLET TERBINAFORCE 1GM 3 Night (After Meal) 24 Weeks", "entities": [[3, 26, "MEDICINE"], [27, 34, "DOSAGE"], [48, 56, "DURATION"]]}
+{"text": "1) TAB. PYRIDOX1NE l0M6 3 Morning, 2 Evening (After Meal) 24 Months (Tot:49 Tab)", "entities": [[3, 23, "MEDICINE"], [24, 44, "DOSAGE"], [58, 67, "DURATION"]]}
+{"text": "9) SYP. LEVOCETIRIZINE 12.5  3 Morning (After Meal)  13 Days", "entities": [[3, 27, "MEDICINE"], [29, 38, "DOSAGE"], [53, 60, "DURATION"]]}
+{"text": "2) CAP. OKACET   1 Evening, 2 Night 7 Week", "entities": [[3, 14, "MEDICINE"], [17, 35, "DOSAGE"], [36, 42, "DURATION"]]}
+{"text": "5) SYRUP LEVOCETIRIZINE 20MG 2 Evening, 2 Night (After Food)  27 Week", "entities": [[3, 28, "MEDICINE"], [29, 47, "DOSAGE"], [62, 69, "DURATION"]]}
+{"text": "6) CAP5ULE DICLOFENAC 100\t2 Morning (After Food)  1 Week", "entities": [[3, 25, "MEDICINE"], [26, 35, "DOSAGE"], [50, 56, "DURATION"]]}
+{"text": "1) TABLET MONTAIR 250\t2 Afternoon\t5 Weeks", "entities": [[3, 21, "MEDICINE"], [22, 33, "DOSAGE"], [34, 41, "DURATION"]]}
+{"text": "9) OINT TERBINAFORCE 20MG   3 Morning (After Meal)  19 Weeks (Tot:40 ml)", "entities": [[3, 25, "MEDICINE"], [28, 37, "DOSAGE"], [52, 60, "DURATION"]]}
+{"text": "1) CAP CLARITHROMYCIN 5MG  2 Evening (Before Food)\t24 Week (Tot:42 Cap)", "entities": [[3, 25, "MEDICINE"], [27, 36, "DOSAGE"], [51, 58, "DURATION"]]}
+{"text": "1) INJ CLARITHROMYCIN   1/2 Morning (After Food) 1 Months", "entities": [[3, 21, "MEDICINE"], [24, 35, "DOSAGE"], [49, 57, "DURATION"]]}
+{"text": "6) TAB. LEV0THYROXINE 100  1 Afternoon, 1/2 Evening, 1/2 Night\t25 Months", "entities": [[3, 25, "MEDICINE"], [27, 62, "DOSAGE"], [63, 72, "DURATION"]]}
+{"text": "5) INJ. DICLOFENAC 250 3 Morning, 1 Evening (After Food)\t14 Weeks", "entities": [[3, 22, "MEDICINE"], [23, 43, "DOSAGE"], [57, 65, "DURATION"]]}
+{"text": "3) CAP. ATENOLOL 250\t2 Afternoon, l Evening (Before Food)\t2 Day", "entities": [[3, 20, "MEDICINE"], [21, 43, "DOSAGE"], [58, 63, "DURATION"]]}
+{"text": "3) SYRUP LEVOTHYROXINE  1/2 Afternoon, 1 Evening, 3 Night\t17 Months (Tot:41 ml)", "entities": [[3, 22, "MEDICINE"], [24, 57, "DOSAGE"], [58, 67, "DURATION"]]}
+{"text": "1) INJ. LEVOTHYROXINE  1/2 Morning (After Food)  11 Weeks", "entities": [[3, 21, "MEDICINE"], [23, 34, "DOSAGE"], [49, 57, "DURATION"]]}
+{"text": "2) OINT PREDNISOLONE 12.5\t2 Evening (After Meal)  17 Month (Tot:59 Tab)", "entities": [[3, 25, "MEDICINE"], [26, 35, "DOSAGE"], [50, 58, "DURATION"]]}
+{"text": "2) INJ MONTAIR 1GM  3 Evening  28 Days", "entities": [[3, 18, "MEDICINE"], [20, 29, "DOSAGE"], [31, 38, "DURATION"]]}
+{"text": "7) SYRUP LEVOTHYROXINE 100   1 Afternoon  2 Week (Tot:11 ml)", "entities": [[3, 26, "MEDICINE"], [29, 40, "DOSAGE"], [42, 48, "DURATION"]]}
+{"text": "4) SYP MONTAIR 625  1/2 Afternoon, 1/2 Evening, l Night (After Food)  15 Month (Tot:55 ml)", "entities": [[3, 18, "MEDICINE"], [20, 55, "DOSAGE"], [70, 78, "DURATION"]]}
+{"text": "3) DROPS LEVOTHYROXINE 625  2 Morning, 2 Afternoon, 1 Night (After Meal) 7 Day", "entities": [[3, 26, "MEDICINE"], [28, 59, "DOSAGE"], [73, 78, "DURATION"]]}
+{"text": "5) INJ. TERBINAFORCE 200 2 Morning, 3 Night\t14 Day (Tot:20 Cap)", "entities": [[3, 24, "MEDICINE"], [25, 43, "DOSAGE"], [44, 50, "DURATION"]]}
+{"text": "9) DROPS LEVOLIN 100 2 Morning, 1 Night (After Meal)\t26 Day (Tot:32 Tab)", "entities": [[3, 20, "MEDICINE"], [21, 39, "DOSAGE"], [53, 59, "DURATION"]]}
+{"text": "6) SYP. ATENOLOL\t3 Evening, 1/2 Night  29 Days (Tot:27 m1)", "entities": [[3, 16, "MEDICINE"], [17, 37, "DOSAGE"], [39, 46, "DURATION"]]}
+{"text": "7) SYP. MONTA1R  3 Afternoon, 2 Evening, 1 Night\t8 Weeks", "entities": [[3, 15, "MEDICINE"], [17, 48, "DOSAGE"], [49, 56, "DURATION"]]}
+{"text": "4) SYP OKACET 650 2 Afternoon (After Mea1) 13 Months", "entities": [[3, 17, "MEDICINE"], [18, 29, "DOSAGE"], [43, 52, "DURATION"]]}
+{"text": "8) SYP. TERBINAFORCE   2 Morning, 2 Afternoon  27 Week", "entities": [[3, 20, "MEDICINE"], [23, 45, "DOSAGE"], [47, 54, "DURATION"]]}
+{"text": "6) CAP. PYRIDOXINE   1 Morning, 2 Evening (Before Food)  20 Days", "entities": [[3, 18, "MEDICINE"], [21, 41, "DOSAGE"], [57, 64, "DURATION"]]}
+{"text": "1) SYP. RANTAC 1GM  2 Evening, 3 Night (After Meal)  15 Day", "entities": [[3, 18, "MEDICINE"], [20, 38, "DOSAGE"], [53, 59, "DURATION"]]}
+{"text": "4) CAP. TAMIFLU 500  3 Evening, 1/2 Night (After Food) 9 Months", "entities": [[3, 19, "MEDICINE"], [21, 41, "DOSAGE"], [55, 63, "DURATION"]]}
+{"text": "6) TAB. ATENOLOL 40MG\t3 Morning, 1 Evening, 1/2 Night (After Meal) 8 Months", "entities": [[3, 21, "MEDICINE"], [22, 53, "DOSAGE"], [67, 75, "DURATION"]]}
+{"text": "4) SYP. MINICYCLINE 1 Morning, 2 Evening (After Meal)  10 Days", "entities": [[3, 19, "MEDICINE"], [20, 40, "DOSAGE"], [55, 62, "DURATION"]]}
+{"text": "6) SYP. LEVOTHYROXINE  3 Afternoon 1 Week", "entities": [[3, 21, "MEDICINE"], [23, 34, "DOSAGE"], [35, 41, "DURATION"]]}
+{"text": "5) DROPS LEV0THYROXINE l0/SR\t3 Morning, 3 Night  4 Day (Tot:36 Cap)", "entities": [[3, 28, "MEDICINE"], [29, 47, "DOSAGE"], [49, 54, "DURATION"]]}
+{"text": "5) INJ. TRAMADOL  1/2 Afternoon, 2 Evening, 1 Night\t18 Days (Tot:50 ml)", "entities": [[3, 16, "MEDICINE"], [18, 51, "DOSAGE"], [52, 59, "DURATION"]]}
+{"text": "8) INJ CLARITHROMYCIN 5MG\t2 Afternoon\t14 Month", "entities": [[3, 25, "MEDICINE"], [26, 37, "DOSAGE"], [38, 46, "DURATION"]]}
+{"text": "2) SYP. CLARITHROMYCIN 375   3 Afternoon, 1/2 Evening\t8 Day (Tot:12 Cap)", "entities": [[3, 26, "MEDICINE"], [29, 53, "DOSAGE"], [54, 59, "DURATION"]]}
+{"text": "5) CAP PYRIDOXINE 5MG   3 Morning, 3 Evening (After Food)  3 Oay", "entities": [[3, 21, "MEDICINE"], [24, 44, "DOSAGE"], [59, 64, "DURATION"]]}
+{"text": "1) SYRUP CLARITHROMYCIN 10MG 1/2 Night  1 Week", "entities": [[3, 28, "MEDICINE"], [29, 38, "DOSAGE"], [40, 46, "DURATION"]]}
+{"text": "3) INJ TAX1M 20MG  1 Night  25 Day (Tot:15 Cap)", "entities": [[3, 17, "MEDICINE"], [19, 26, "DOSAGE"], [28, 34, "DURATION"]]}
+{"text": "1) DROPS ATENOLOL 5MG   3 Morning, 1/2 Night  5 Days (Tot:14 Cap)", "entities": [[3, 21, "MEDICINE"], [24, 44, "DOSAGE"], [46, 52, "DURATION"]]}
+{"text": "3) CAP. ONDANSETRON 1O0 1 Morning\t27 Month", "entities": [[3, 23, "MEDICINE"], [24, 33, "DOSAGE"], [34, 42, "DURATION"]]}
+{"text": "9) INJ. OKACET 20MG   3 Morning, 2 Afternoon, 1/2 Night (After Meal)  24 Montb (Tot:44 Tab)", "entities": [[3, 19, "MEDICINE"], [22, 55, "DOSAGE"], [70, 78, "DURATION"]]}
+{"text": "3) SYP. LOSARTAN\t2 Afternoon 10 Month", "entities": [[3, 16, "MEDICINE"], [17, 28, "DOSAGE"], [29, 37, "DURATION"]]}
+{"text": "9) TAB MONOCEF 5MG   2 Night (After Meal)  12 Months", "entities": [[3, 18, "MEDICINE"], [21, 28, "DOSAGE"], [43, 52, "DURATION"]]}
+{"text": "8) TAB. TAXIM 40MG\t1 Afternoon, 1/2 Evening\t12 Days (Tot:6 Cap)", "entities": [[3, 18, "MEDICINE"], [19, 43, "DOSAGE"], [44, 51, "DURATION"]]}
+{"text": "6) CAP. LEVOLIN 5MG   1 Evening (Before Food)\t28 Month", "entities": [[3, 19, "MEDICINE"], [22, 31, "DOSAGE"], [46, 54, "DURATION"]]}
+{"text": "7) TAB. ATENOLOL 1GM 1/2 Morning, 1/2 Night (After Food)  9 Months", "entities": [[3, 20, "MEDICINE"], [21, 43, "DOSAGE"], [58, 66, "DURATION"]]}
+{"text": "7) TABLET LEVOCETIRIZINE 250  1 Afternoon, 1 Evening 30 Month", "entities": [[3, 28, "MEDICINE"], [30, 52, "DOSAGE"], [53, 61, "DURATION"]]}
+{"text": "3) INJ ATENOLOL 1GM  3 Morning (After Meal)\t1 Month", "entities": [[3, 19, "MEDICINE"], [21, 30, "DOSAGE"], [44, 51, "DURATION"]]}
+{"text": "8) INJ ELTROXIN 625  1/2 Afternoon, 1/2 Evening, 3 Night (Before Food) 26 Days", "entities": [[3, 19, "MEDICINE"], [21, 56, "DOSAGE"], [71, 78, "DURATION"]]}
+{"text": "9) TAB ATENOLOL 625 1 Morning 19 Month", "entities": [[3, 19, "MEDICINE"], [20, 29, "DOSAGE"], [30, 38, "DURATION"]]}
+{"text": "4) INJ PREDNISOLONE lGM   1/2 Evening, 2 Night  26 Weeks", "entities": [[3, 23, "MEDICINE"], [26, 46, "DOSAGE"], [48, 56, "DURATION"]]}
+{"text": "5) INJ. DICLOFENAC 1GM  3 Morning 12 Week (Tot:30 Tab)", "entities": [[3, 22, "MEDICINE"], [24, 33, "DOSAGE"], [34, 41, "DURATION"]]}
+{"text": "4) CAPSULE TRAMADOL 4OMG   1 Evening (After Food)\t12 Months (Tot:28 Tab)", "entities": [[3, 24, "MEDICINE"], [27, 36, "DOSAGE"], [50, 59, "DURATION"]]}
+{"text": "3) DROPS LOSARTAN 12.5   1/2 Evening, 2 Night\t1 Month", "entities": [[3, 22, "MEDICINE"], [25, 45, "DOSAGE"], [46, 53, "DURATION"]]}
+{"text": "4) TABLET ALBENDA20LE 20MG 3 Afternoon, 1/2 Night (After Food)  12 Weeks (Tot:41 ml)", "entities": [[3, 26, "MEDICINE"], [27, 49, "DOSAGE"], [64, 72, "DURATION"]]}
+{"text": "6) SYP. MONTAIR   1 Night (After Meal) 11 Weeks", "entities": [[3, 15, "MEDICINE"], [18, 25, "DOSAGE"], [39, 47, "DURATION"]]}
+{"text": "8) SYP. LOSARTAN 625\t2 Morning (After Food)  5 Weeks", "entities": [[3, 20, "MEDICINE"], [21, 30, "DOSAGE"], [45, 52, "DURATION"]]}
+{"text": "5) TAB. MONTAIR  1 Afternoon (Before Food)\t26 Months", "entities": [[3, 15, "MEDICINE"], [17, 28, "DOSAGE"], [43, 52, "DURATION"]]}
+{"text": "4) SYRVP TAXIM 1GM\t2 Afternoon, 3 Evening, 1 Night\t24 Day", "entities": [[3, 18, "MEDICINE"], [19, 50, "DOSAGE"], [51, 57, "DURATION"]]}
+{"text": "6) TABLET TAXIM   2 Afternoon (After Meal)  18 Day", "entities": [[3, 15, "MEDICINE"], [18, 29, "DOSAGE"], [44, 50, "DURATION"]]}
+{"text": "9) TAB. ELTROXIN 12.5  3 Morning, 1/2 Evening 5 Weeks", "entities": [[3, 21, "MEDICINE"], [23, 45, "DOSAGE"], [46, 53, "DURATION"]]}
+{"text": "7) SYP. CLOPITAB 20MG\t2 Morning (After Food)\t27 Month", "entities": [[3, 21, "MEDICINE"], [22, 31, "DOSAGE"], [45, 53, "DURATION"]]}
+{"text": "6) SYP. MONTAIR 2S0 2 Afternoon (After Food)\t26 Days (Tot:27 ml)", "entities": [[3, 19, "MEDICINE"], [20, 31, "DOSAGE"], [45, 52, "DURATION"]]}
+{"text": "9) SYP. MONTAIR 5MG\t2 Afternoon 6 Months (Tot:7 Tab)", "entities": [[3, 19, "MEDICINE"], [20, 31, "DOSAGE"], [32, 40, "DURATION"]]}
+{"text": "1) SYRUP PYRIDOXINE 1GM  3 Morning, 1 Night\t19 Month", "entities": [[3, 23, "MEDICINE"], [25, 43, "DOSAGE"], [44, 52, "DURATION"]]}
+{"text": "6) TABLET ONDANSETRON 1GM\t1/2 Morning (Before Food)  24 Weeks", "entities": [[3, 25, "MEDICINE"], [26, 37, "DOSAGE"], [53, 61, "DURATION"]]}
+{"text": "4) SYRUP ZINCOVIT 40MG   2 Night (After Food) 14 Month", "entities": [[3, 22, "MEDICINE"], [25, 32, "DOSAGE"], [46, 54, "DURATION"]]}
+{"text": "2) OINT LOSARTAN 3 Afternoon  4 Week", "entities": [[3, 16, "MEDICINE"], [17, 28, "DOSAGE"], [30, 36, "DURATION"]]}
+{"text": "2) CAPSULE SALBUTAMOL 625   3 Evening, 1/2 Night (After Meal)\t21 Day (Tot:30 Cap)", "entities": [[3, 25, "MEDICINE"], [28, 48, "DOSAGE"], [62, 68, "DURATION"]]}
+{"text": "4) CAP. ATENOLOL 5MG   2 Morning, 1 Afternoon, 1 Evening  30 Week (Tot:44 Cap)", "entities": [[3, 20, "MEDICINE"], [23, 56, "DOSAGE"], [58, 65, "DURATION"]]}
+{"text": "1) CAP. TRAMADOL 20MG 1 Morning (Before Food)  9 Months (Tot:51 Cap)", "entities": [[3, 21, "MEDICINE"], [22, 31, "DOSAGE"], [47, 55, "DURATION"]]}
+{"text": "6) CAP. PYRIDOXINE 4OMG\t1 Night\t1 Days (Tot:31 ml)", "entities": [[3, 23, "MEDICINE"], [24, 31, "DOSAGE"], [32, 38, "DURATION"]]}
+{"text": "4) CAPSULE MINICYCLINE 625  2 Evening (After Food) 10 Day", "entities": [[3, 26, "MEDICINE"], [28, 37, "DOSAGE"], [51, 57, "DURATION"]]}
+{"text": "6) TAB. LEVOLIN 250  1/2 Afternoon (After Meal) 12 Week", "entities": [[3, 19, "MEDICINE"], [21, 34, "DOSAGE"], [48, 55, "DURATION"]]}
+{"text": "7) INJ MONOCEF 20O\t1/2 Afternoon (After Meal)\t1 Month", "entities": [[3, 18, "MEDICINE"], [19, 32, "DOSAGE"], [46, 53, "DURATION"]]}
+{"text": "7) CAP TRAMADOL 20MG  1/2 Morning, 3 Afternoon, 1/2 Night\t21 Month (Tot:13 ml)", "entities": [[3, 20, "MEDICINE"], [22, 57, "DOSAGE"], [58, 66, "DURATION"]]}
+{"text": "6) OINT LOSARTAN 10MG l Evening 14 Weeks", "entities": [[3, 21, "MEDICINE"], [22, 31, "DOSAGE"], [32, 40, "DURATION"]]}
+{"text": "3) INJ. ALBENDAZOLE 20MG 3 Afternoon (Before Food) 7 Week", "entities": [[3, 24, "MEDICINE"], [25, 36, "DOSAGE"], [51, 57, "DURATION"]]}
+{"text": "4) DROPS LEVOCETIRIZINE 375 2 Afternoon, 1/2 Nigbt (After Meal)  6 Week", "entities": [[3, 27, "MEDICINE"], [28, 50, "DOSAGE"], [65, 71, "DURATION"]]}
+{"text": "1) SYP. LEVOCETIRIZ1NE  2 Morning, 1/2 Evening\t11 Month", "entities": [[3, 22, "MEDICINE"], [24, 46, "DOSAGE"], [47, 55, "DURATION"]]}
+{"text": "1) CAP SALBUTAMOL 1GM   1 Night 11 Days (Tot:54 ml)", "entities": [[3, 21, "MEDICINE"], [24, 31, "DOSAGE"], [32, 39, "DURATION"]]}
+{"text": "4) SYP. OMEPRAZOLE 500  1/2 Afternoon\t5 Week (Tot:52 Cap)", "entities": [[3, 22, "MEDICINE"], [24, 37, "DOSAGE"], [38, 44, "DURATION"]]}
+{"text": "5) TAB TERBINAFORCE 12.5\t1 Morning (After Food)  2O Weeks", "entities": [[3, 24, "MEDICINE"], [25, 34, "DOSAGE"], [49, 57, "DURATION"]]}
+{"text": "1) CAP CLOPITAB 40M6  1 Evening  2 Days", "entities": [[3, 20, "MEDICINE"], [22, 31, "DOSAGE"], [33, 39, "DURATION"]]}
+{"text": "9) TAB. MONOCEF 200 1 Morning  28 Months", "entities": [[3, 19, "MEDICINE"], [20, 29, "DOSAGE"], [31, 40, "DURATION"]]}
+{"text": "8) OINT TAXIM 20MG\t3 Morning (After Food)\tl6 Months (Tot:1 Tab)", "entities": [[3, 18, "MEDICINE"], [19, 28, "DOSAGE"], [42, 51, "DURATION"]]}
+{"text": "2) SYP TAXIM\t2 Afternoon, 2 Night (Before Food) 24 Month (Tot:4 ml)", "entities": [[3, 12, "MEDICINE"], [13, 33, "DOSAGE"], [48, 56, "DURATION"]]}
+{"text": "4) CAP. TERBINAFORCE l0/SR\t3 Evening\t12 Week", "entities": [[3, 26, "MEDICINE"], [27, 36, "DOSAGE"], [37, 44, "DURATION"]]}
+{"text": "7) OINT OMEPRAZ0LE 1O/SR\t2 Afternoon 25 Day", "entities": [[3, 24, "MEDICINE"], [25, 36, "DOSAGE"], [37, 43, "DURATION"]]}
+{"text": "9) SYP MONTAIR 12.5   1 Afternoon, 3 Evening, 1/2 Night (After Food) 17 Day (Tot:8 Tab)", "entities": [[3, 19, "MEDICINE"], [22, 55, "DOSAGE"], [69, 75, "DURATION"]]}
+{"text": "2) CAP MONTAIR 5MG 3 Evening (After Meal)\t23 Months", "entities": [[3, 18, "MEDICINE"], [19, 28, "DOSAGE"], [42, 51, "DURATION"]]}
+{"text": "8) SYP. DICLOFENAC 5MG 3 Morning, 2 Afternoon, 1 Night\t11 Day (Tot:36 Cap)", "entities": [[3, 22, "MEDICINE"], [23, 54, "DOSAGE"], [55, 61, "DURATION"]]}
+{"text": "9) CAP ELTROXIN l0MG   2 Evening 17 Month", "entities": [[3, 20, "MEDICINE"], [23, 32, "DOSAGE"], [33, 41, "DURATION"]]}
+{"text": "9) DROPS MONTAIR 3 Evening  20 Months (Tot:1 Cap)", "entities": [[3, 16, "MEDICINE"], [17, 26, "DOSAGE"], [28, 37, "DURATION"]]}
+{"text": "8) CAP ZINCOVIT 625 1/2 Afternoon (After Food) 6 Week", "entities": [[3, 19, "MEDICINE"], [20, 33, "DOSAGE"], [47, 53, "DURATION"]]}
+{"text": "3) INJ TERBINAFORCE 1GM\t1/2 Afternoon\t22 Months (Tot:33 Tab)", "entities": [[3, 23, "MEDICINE"], [24, 37, "DOSAGE"], [38, 47, "DURATION"]]}
+{"text": "1) TABLET ONDANSETRON 625\t2 Morning, 3 Evening 19 Day", "entities": [[3, 25, "MEDICINE"], [26, 46, "DOSAGE"], [47, 53, "DURATION"]]}
+{"text": "3) DROPS PYRIDOXINE 20MG 1 Morning, 2 Afternoon (After Meal) 17 Weeks (Tot:41 Tab)", "entities": [[3, 24, "MEDICINE"], [25, 47, "DOSAGE"], [61, 69, "DURATION"]]}
+{"text": "2) SYRUP CLOPITAB 1GM  3 Morning, 1/2 Afternoon 20 Day", "entities": [[3, 21, "MEDICINE"], [23, 47, "DOSAGE"], [48, 54, "DURATION"]]}
+{"text": "7) SYP. DICLOFENAC 625\t2 Morning, 2 Evening 9 Month (Tot:52 Tab)", "entities": [[3, 22, "MEDICINE"], [23, 43, "DOSAGE"], [44, 51, "DURATION"]]}
+{"text": "4) TAB CLOPITAB 500 3 Morning (After Meal)  19 Months (Tot:17 Tab)", "entities": [[3, 19, "MEDICINE"], [20, 29, "DOSAGE"], [44, 53, "DURATION"]]}
+{"text": "7) OINT OKACET 1GM\t1/2 Afternoon (After Meal)\t10 Week", "entities": [[3, 18, "MEDICINE"], [19, 32, "DOSAGE"], [46, 53, "DURATION"]]}
+{"text": "5) SYP. MINICYCLINE 1 Afternoon, 3 Evening  23 Days", "entities": [[3, 19, "MEDICINE"], [20, 42, "DOSAGE"], [44, 51, "DURATION"]]}
+{"text": "5) INJ. TAXIM 5MG   3 Night\t19 Weeks", "entities": [[3, 17, "MEDICINE"], [20, 27, "DOSAGE"], [28, 36, "DURATION"]]}
+{"text": "2) TAB. MINICYCLINE 20MG 2 Morning 22 Week", "entities": [[3, 24, "MEDICINE"], [25, 34, "DOSAGE"], [35, 42, "DURATION"]]}
+{"text": "7) TAB OMEPRAZOLE 12.5\tl Night (Before Food)\t30 Months (Tot:56 Tab)", "entities": [[3, 22, "MEDICINE"], [23, 30, "DOSAGE"], [45, 54, "DURATION"]]}
+{"text": "7) TAB OMEPRAZOLE 375  2 Morning, 1 Evening, 3 Night  1 Week", "entities": [[3, 21, "MEDICINE"], [23, 52, "DOSAGE"], [54, 60, "DURATION"]]}
+{"text": "4) TAB TERBINAFORCE  1/2 Afternoon, 2 Night (After Meal) 30 Day (Tot:46 Cap)", "entities": [[3, 19, "MEDICINE"], [21, 43, "DOSAGE"], [57, 63, "DURATION"]]}
+{"text": "8) CAP MONOCEF   2 Night\tl2 Days", "entities": [[3, 14, "MEDICINE"], [17, 24, "DOSAGE"], [25, 32, "DURATION"]]}
+{"text": "7) INJ MONTAIR 10M6\t3 Morning 16 Week", "entities": [[3, 19, "MEDICINE"], [20, 29, "DOSAGE"], [30, 37, "DURATION"]]}
+{"text": "1) DROPS ZINCOVIT 10/SR\t1 Morning\t19 Day", "entities": [[3, 23, "MEDICINE"], [24, 33, "DOSAGE"], [34, 40, "DURATION"]]}
+{"text": "7) TAB. CLARITHROMYCIN 5MG   3 Night (Before Food)  8 Months (Tot:7 Tab)", "entities": [[3, 26, "MEDICINE"], [29, 36, "DOSAGE"], [52, 60, "DURATION"]]}
+{"text": "2) TAB. CLOPITAB 200   2 Afternoon, 2 Evening  15 Day (Tot:42 Cap)", "entities": [[3, 20, "MEDICINE"], [23, 45, "DOSAGE"], [47, 53, "DURATION"]]}
+{"text": "8) CAPSULE SALBUTAMOL 10/SR\t1/2 Night 20 Month", "entities": [[3, 27, "MEDICINE"], [28, 37, "DOSAGE"], [38, 46, "DURATION"]]}
+{"text": "8) SYP. CLOPITAB 500 1 Afternoon (After Mea1)  8 Days (Tot:7 ml)", "entities": [[3, 20, "MEDICINE"], [21, 32, "DOSAGE"], [47, 53, "DURATION"]]}
+{"text": "6) INJ OKACET 5MG  3 Morning, 1 Night (After Meal)\t16 Weeks", "entities": [[3, 17, "MEDICINE"], [19, 37, "DOSAGE"], [51, 59, "DURATION"]]}
+{"text": "1) INJ. DICLOFENAC 12.5  2 Afternoon\t12 Week", "entities": [[3, 23, "MEDICINE"], [25, 36, "DOSAGE"], [37, 44, "DURATION"]]}
+{"text": "7) CAP TAXIM 5MG  2 Afternoon, 1 Evening (After Food)\t20 Day (Tot:34 Cap)", "entities": [[3, 16, "MEDICINE"], [18, 40, "DOSAGE"], [54, 60, "DURATION"]]}
+{"text": "7) CAPSULE LEVOTHYROXINE 625  1 Night 26 Weeks", "entities": [[3, 28, "MEDICINE"], [30, 37, "DOSAGE"], [38, 46, "DURATION"]]}
+{"text": "6) SYP CLOPITAB 650  1 Night\t23 Day", "entities": [[3, 19, "MEDICINE"], [21, 28, "DOSAGE"], [29, 35, "DURATION"]]}
+{"text": "4) CAP. ZINCOVIT 100 1/2 Morning (After Meal)  21 Month", "entities": [[3, 20, "MEDICINE"], [21, 32, "DOSAGE"], [47, 55, "DURATION"]]}
+{"text": "7) INJ CLARITHROMYCIN 40M6 2 Evening (After Meal)\t24 Month", "entities": [[3, 26, "MEDICINE"], [27, 36, "DOSAGE"], [50, 58, "DURATION"]]}
+{"text": "1) INJ. ONDANSETRON 650\t1/2 Evening (After Meal)  12 Days", "entities": [[3, 23, "MEDICINE"], [24, 35, "DOSAGE"], [50, 57, "DURATION"]]}
+{"text": "3) DROPS RANTAC 375  2 Night 30 Days (Tot:54 Cap)", "entities": [[3, 19, "MEDICINE"], [21, 28, "DOSAGE"], [29, 36, "DURATION"]]}
+{"text": "4) CAPSULE ELTR0XIN 500   1 Afternoon, 3 Evening  30 Days (Tot:58 Tab)", "entities": [[3, 23, "MEDICINE"], [26, 48, "DOSAGE"], [50, 57, "DURATION"]]}
+{"text": "9) INJ MONTAIR 375  1 Afternoon (After Meal)\t18 Day (Tot:60 ml)", "entities": [[3, 18, "MEDICINE"], [20, 31, "DOSAGE"], [45, 51, "DURATION"]]}
+{"text": "5) SYRUP ATENOLOL 20MG 1/2 Evening, 2 Night\t29 Week", "entities": [[3, 22, "MEDICINE"], [23, 43, "DOSAGE"], [44, 51, "DURATION"]]}
+{"text": "4) SYP. LEVOLIN 40MG 3 Evening, 3 Night 9 Days", "entities": [[3, 20, "MEDICINE"], [21, 39, "DOSAGE"], [40, 46, "DURATION"]]}
+{"text": "6) CAP PYRIDOXINE 12.5 1/2 Night  2 Week", "entities": [[3, 22, "MEDICINE"], [23, 32, "DOSAGE"], [34, 40, "DURATION"]]}
+{"text": "5) SYP. ALBENDAZOLE 10/SR\t1 Evening (After Meal) 18 Months", "entities": [[3, 25, "MEDICINE"], [26, 35, "DOSAGE"], [49, 58, "DURATION"]]}
+{"text": "7) SYP ALBENDAZOLE   3 Morning, 3 Afternoon  23 Weeks (Tot:48 Cap)", "entities": [[3, 18, "MEDICINE"], [21, 43, "DOSAGE"], [45, 53, "DURATION"]]}
+{"text": "5) CAP OKACET 625   1/2 Morning, 1 Night 25 Days", "entities": [[3, 17, "MEDICINE"], [20, 40, "DOSAGE"], [41, 48, "DURATION"]]}
+{"text": "8) CAPSULE MONOCEF 3 Morning\t25 Weeks", "entities": [[3, 18, "MEDICINE"], [19, 28, "DOSAGE"], [29, 37, "DURATION"]]}
+{"text": "4) SYRUP OKACET 1/2 Morning  30 Months (Tot:S8 Tab)", "entities": [[3, 15, "MEDICINE"], [16, 27, "DOSAGE"], [29, 38, "DURATION"]]}
+{"text": "8) INJ. SALBUTAMOL 10/SR   2 Evening\t8 Weeks", "entities": [[3, 24, "MEDICINE"], [27, 36, "DOSAGE"], [37, 44, "DURATION"]]}
+{"text": "4) INJ. DICLOFENAC 40MG  1/2 Morning, 2 Afternoon (After Meal)  4 Week", "entities": [[3, 23, "MEDICINE"], [25, 49, "DOSAGE"], [64, 70, "DURATION"]]}
+{"text": "4) CAP. CLOPITAB   2 Evening  20 Day", "entities": [[3, 16, "MEDICINE"], [19, 28, "DOSAGE"], [30, 36, "DURATION"]]}
+{"text": "1) TABLET RANTAC 20MG\t1 Morning\t28 Weeks", "entities": [[3, 21, "MEDICINE"], [22, 31, "DOSAGE"], [32, 40, "DURATION"]]}
+{"text": "6) CAP. MONTAIR 40MG  2 Morning (After Food)  1 Week", "entities": [[3, 20, "MEDICINE"], [22, 31, "DOSAGE"], [46, 52, "DURATION"]]}
+{"text": "3) TABLET CLOPITAB 200 l Night\t29 Week", "entities": [[3, 22, "MEDICINE"], [23, 30, "DOSAGE"], [31, 38, "DURATION"]]}
+{"text": "6) CAP. DICLOFENAC 10/SR\t3 Morning, 3 Afternoon (After Meal) 5 Day", "entities": [[3, 24, "MEDICINE"], [25, 47, "DOSAGE"], [61, 66, "DURATION"]]}
+{"text": "7) CAP CL0PITAB 625  1/2 Morning (Before Food) 2l Month", "entities": [[3, 19, "MEDICINE"], [21, 32, "DOSAGE"], [47, 55, "DURATION"]]}
+{"text": "2) TABLET PREDNISOLONE 625  1/2 Afternoon, 2 Evening (After Food)\t13 Days (Tot:12 ml)", "entities": [[3, 26, "MEDICINE"], [28, 52, "DOSAGE"], [66, 73, "DURATION"]]}
+{"text": "6) DROPS MONOCEF 625  1 Morning, 1/2 Night (After Meal) 11 Days", "entities": [[3, 20, "MEDICINE"], [22, 42, "DOSAGE"], [56, 63, "DURATION"]]}
+{"text": "9) SYP. MINICYCL1NE 650 l/2 Evening, l Night (After Meal)  21 Months (Tot:S4 Tab)", "entities": [[3, 23, "MEDICINE"], [24, 44, "DOSAGE"], [59, 68, "DURATION"]]}
+{"text": "7) TAB. LEVOLIN 5MG 2 Morning, 2 Night 15 Month", "entities": [[3, 19, "MEDICINE"], [20, 38, "DOSAGE"], [39, 47, "DURATION"]]}
+{"text": "2) TAB PYRIDOXINE 40MG  3 Morning, 2 Evening 23 Months", "entities": [[3, 22, "MEDICINE"], [24, 44, "DOSAGE"], [45, 54, "DURATION"]]}
+{"text": "2) CAP MONTAIR   1/2 Morning, 2 Evening (After Meal) 15 Month", "entities": [[3, 14, "MEDICINE"], [17, 39, "DOSAGE"], [53, 61, "DURATION"]]}
+{"text": "9) CAP ZINCOVIT\t2 Morning (After Meal)\t9 Days (Tot:17 Cap)", "entities": [[3, 15, "MEDICINE"], [16, 25, "DOSAGE"], [39, 45, "DURATION"]]}
+{"text": "5) TAB. TAXIM 250   1/2 Morning, 2 Afternoon, 2 Night (After Meal) 19 Months", "entities": [[3, 17, "MEDICINE"], [20, 53, "DOSAGE"], [67, 76, "DURATION"]]}
+{"text": "6) TAB. LEVOCETIRI2INE 375\t1/2 Night 21 Month", "entities": [[3, 26, "MEDICINE"], [27, 36, "DOSAGE"], [37, 45, "DURATION"]]}
+{"text": "4) SYP ALBENDAZOLE 40MG   3 Afternoon  18 Day", "entities": [[3, 23, "MEDICINE"], [26, 37, "DOSAGE"], [39, 45, "DURATION"]]}
+{"text": "2) SYP MONTAIR 650  3 Afternoon, 2 Night (Before Food) 11 Months", "entities": [[3, 18, "MEDICINE"], [20, 40, "DOSAGE"], [55, 64, "DURATION"]]}
+{"text": "2) CAPSULE ZINCOVIT 1GM 1 Afternoon, 1/2 Night (After Meal) 15 Day", "entities": [[3, 23, "MEDICINE"], [24, 46, "DOSAGE"], [60, 66, "DURATION"]]}
+{"text": "9) SYP PREDNISOLONE 200\t1 Afternoon, 2 Evening 2 Day (Tot:7 Tab)", "entities": [[3, 23, "MEDICINE"], [24, 46, "DOSAGE"], [47, 52, "DURATION"]]}
+{"text": "5) DROP5 TERBINAFORCE 12.5\t2 Morning, 3 Evening (Before Food)  25 Day", "entities": [[3, 26, "MEDICINE"], [27, 47, "DOSAGE"], [63, 69, "DURATION"]]}
+{"text": "1) CAP TAMIFLU 10/SR   1 Morning (After Food)  29 Day", "entities": [[3, 20, "MEDICINE"], [23, 32, "DOSAGE"], [47, 53, "DURATION"]]}
+{"text": "7) TABLET LOSARTAN 650 2 Morning, 1 Afternoon  2 Weeks (Tot:14 Cap)", "entities": [[3, 22, "MEDICINE"], [23, 45, "DOSAGE"], [47, 54, "DURATION"]]}
+{"text": "4) SYP ALBENDAZOLE 2 Night  8 Days", "entities": [[3, 18, "MEDICINE"], [19, 26, "DOSAGE"], [28, 34, "DURATION"]]}
+{"text": "6) SYRUP PYRIOOXINE 1OMG   3 Evening\t24 Days", "entities": [[3, 24, "MEDICINE"], [27, 36, "DOSAGE"], [37, 44, "DURATION"]]}
+{"text": "6) INJ ATENOLOL 5MG   1 Afternoon, 2 Evening\t17 Months", "entities": [[3, 19, "MEDICINE"], [22, 44, "DOSAGE"], [45, 54, "DURATION"]]}
+{"text": "5) OINT OKACET 37S 1/2 Afternoon, 3 Night (Before Food) 20 Month (Tot:46 ml)", "entities": [[3, 18, "MEDICINE"], [19, 41, "DOSAGE"], [56, 64, "DURATION"]]}
+{"text": "9) SYP. CLOPITAB 10/SR 3 Evening\t5 Weeks (Tot:19 ml)", "entities": [[3, 22, "MEDICINE"], [23, 32, "DOSAGE"], [33, 40, "DURATION"]]}
+{"text": "6) CAPSULE TRAMADOL\t1/2 Morning, 3 Afternoon, 1 Evening (After Meal)  23 Months", "entities": [[3, 19, "MEDICINE"], [20, 55, "DOSAGE"], [70, 79, "DURATION"]]}
+{"text": "7) DROPS SALBUTAMOL 250  1 Afternoon, 2 Night\t3 Months (Tot:59 Tab)", "entities": [[3, 23, "MEDICINE"], [25, 45, "DOSAGE"], [46, 54, "DURATION"]]}
+{"text": "9) INJ MONTAIR 5MG\t3 Evening  8 Weeks (Tot:58 Cap)", "entities": [[3, 18, "MEDICINE"], [19, 28, "DOSAGE"], [30, 37, "DURATION"]]}
+{"text": "3) INJ LEVOCETIRIZINE 5MG\t1/2 Morning, 1/2 Evening  3 Days", "entities": [[3, 25, "MEDICINE"], [26, 50, "DOSAGE"], [52, 58, "DURATION"]]}
+{"text": "9) CAPSULE ATENOLOL 2 Morning (After Food) 11 Weeks (Tot:56 Cap)", "entities": [[3, 19, "MEDICINE"], [20, 29, "DOSAGE"], [43, 51, "DURATION"]]}
+{"text": "9) CAP5ULE RANTAC 10MG 2 Morning, 1 Afternoon, 1 Night  30 Days", "entities": [[3, 22, "MEDICINE"], [23, 54, "DOSAGE"], [56, 63, "DURATION"]]}
+{"text": "9) SYP ZINCOVIT   1 Morning, 3 Afternoon, 1/2 Night (After Meal)  20 Weeks", "entities": [[3, 15, "MEDICINE"], [18, 51, "DOSAGE"], [66, 74, "DURATION"]]}
+{"text": "S) 5YP. ALBENDAZOLE 10MG\t1 Morning  5 Week", "entities": [[3, 24, "MEDICINE"], [25, 34, "DOSAGE"], [36, 42, "DURATION"]]}
+{"text": "4) SYP. ATENOLOL 10MG\t1/2 Morning, 2 Afternoon (8efore Food) 21 Week", "entities": [[3, 21, "MEDICINE"], [22, 46, "DOSAGE"], [61, 68, "DURATION"]]}
+{"text": "2) TABLET PREDNISOLONE 1GM 2 Evening, 1/2 Night (After Meal)\t20 Days", "entities": [[3, 26, "MEDICINE"], [27, 47, "DOSAGE"], [61, 68, "DURATION"]]}
+{"text": "4) CAP TERBINAFORCE 10MG 1/2 Evening, 2 Night (After Meal) 26 Week", "entities": [[3, 24, "MEDICINE"], [25, 45, "DOSAGE"], [59, 66, "DURATION"]]}
+{"text": "2) TAB LOSARTAN 10MG\t2 Morning  12 Days (Tot:52 Tab)", "entities": [[3, 20, "MEDICINE"], [21, 30, "DOSAGE"], [32, 39, "DURATION"]]}
+{"text": "1) OINT LEVOLIN 10/SR  2 Night\t3 Days", "entities": [[3, 21, "MEDICINE"], [23, 30, "DOSAGE"], [31, 37, "DURATION"]]}
+{"text": "4) SYP CLOPITAB 650\t1/2 Night  12 Days (Tot:19 Cap)", "entities": [[3, 19, "MEDICINE"], [20, 29, "DOSAGE"], [31, 38, "DURATION"]]}
+{"text": "4) DROPS PREDNISOLONE 10/SR\t1/2 Morning, 3 Afternoon, 2 Evening  13 Week (Tot:7 Tab)", "entities": [[3, 27, "MEDICINE"], [28, 63, "DOSAGE"], [65, 72, "DURATION"]]}
+{"text": "5) CAP. LEVOTHYROXINE 500 3 Morning (Before Food)  12 Week", "entities": [[3, 25, "MEDICINE"], [26, 35, "DOSAGE"], [51, 58, "DURATION"]]}
+{"text": "4) DROPS CLOPITAB  3 Night (After Food) 30 Week", "entities": [[3, 17, "MEDICINE"], [19, 26, "DOSAGE"], [40, 47, "DURATION"]]}
+{"text": "1) DROPS LEVOTHYROXINE 250 1 Afternoon  18 Day (Tot:37 ml)", "entities": [[3, 26, "MEDICINE"], [27, 38, "DOSAGE"], [40, 46, "DURATION"]]}
+{"text": "4) TABLET TAXIM 12.5\t2 Morning, 3 Evening\t6 Week", "entities": [[3, 20, "MEDICINE"], [21, 41, "DOSAGE"], [42, 48, "DURATION"]]}
+{"text": "2) OINT OMEPRAZOLE 10/SR\t2 Morning  18 Months", "entities": [[3, 24, "MEDICINE"], [25, 34, "DOSAGE"], [36, 45, "DURATION"]]}
+{"text": "3) INJ. TERBINAFORCE   3 Evening, 1 Night (Before Food)  29 Months (Tot:57 Cap)", "entities": [[3, 20, "MEDICINE"], [23, 41, "DOSAGE"], [57, 66, "DURATION"]]}
+{"text": "4) SYP. PREDN1SOL0NE  1/2 Morning, 2 Evening (After Meal)\t1 Months", "entities": [[3, 20, "MEDICINE"], [22, 44, "DOSAGE"], [58, 66, "DURATION"]]}
+{"text": "4) OINT CLARITHROMYCIN 10/SR 1/2 Afternoon\t21 Week (Tot:30 ml)", "entities": [[3, 28, "MEDICINE"], [29, 42, "DOSAGE"], [43, 50, "DURATION"]]}
+{"text": "3) INJ. ALBENDAZOLE 20MG   3 Afternoon, 1/2 Night  24 Week", "entities": [[3, 24, "MEDICINE"], [27, 49, "DOSAGE"], [51, 58, "DURATION"]]}
+{"text": "9) CAP ATENOLOL 5O0 3 Evening 1 Month", "entities": [[3, 19, "MEDICINE"], [20, 29, "DOSAGE"], [30, 37, "DURATION"]]}
+{"text": "2) TAB. ALBENDA2OLE\t2 Afternoon, 2 Night\t26 Day (Tot:26 Tab)", "entities": [[3, 19, "MEDICINE"], [20, 40, "DOSAGE"], [41, 47, "DURATION"]]}
+{"text": "9) SYRUP TRAMADOL 10/SR   3 Evening  10 Day", "entities": [[3, 23, "MEDICINE"], [26, 35, "DOSAGE"], [37, 43, "DURATION"]]}
+{"text": "8) INJ. MINICYCLINE 100 2 Evening, 1 Night  30 Day", "entities": [[3, 23, "MEDICINE"], [24, 42, "DOSAGE"], [44, 50, "DURATION"]]}
+{"text": "8) INJ LEVOTHYROXINE 10O\t1/2 Morning\t29 Days", "entities": [[3, 24, "MEDICINE"], [25, 36, "DOSAGE"], [37, 44, "DURATION"]]}
+{"text": "4) INJ ATENOLOL 250\t2 Morning  27 Weeks (Tot:5 Tab)", "entities": [[3, 19, "MEDICINE"], [20, 29, "DOSAGE"], [31, 39, "DURATION"]]}
+{"text": "7) CAP ALBENDAZOLE 20MG  1 Evening (After Meal) 18 Days", "entities": [[3, 23, "MEDICINE"], [25, 34, "DOSAGE"], [48, 55, "DURATION"]]}
+{"text": "4) TABLET ALBENDAZOLE 40MG 1 Morning, 1/2 Afternoon (After Food)\t23 Month", "entities": [[3, 26, "MEDICINE"], [27, 51, "DOSAGE"], [65, 73, "DURATION"]]}
+{"text": "3) CAP MONOCEF 40MG\t3 Night (After Meal) 17 Days (Tot:17 Cap)", "entities": [[3, 19, "MEDICINE"], [20, 27, "DOSAGE"], [41, 48, "DURATION"]]}
+{"text": "5) OINT RANTAC l00\t1/2 Morning, 1/2 Afternoon, 3 Evening 28 Week (Tot:34 Tab)", "entities": [[3, 18, "MEDICINE"], [19, 56, "DOSAGE"], [57, 64, "DURATION"]]}
+{"text": "1) OINT LOSARTAN 650   3 Night\t26 Days (Tot:52 ml)", "entities": [[3, 20, "MEDICINE"], [23, 30, "DOSAGE"], [31, 38, "DURATION"]]}
+{"text": "6) SYP. LEVOLIN   1/2 Afternoon (After Food)\t25 Day (Tot:44 Tab)", "entities": [[3, 15, "MEDICINE"], [18, 31, "DOSAGE"], [45, 51, "DURATION"]]}
+{"text": "2) TABLET SALBVTAMOL\t1/2 Afternoon, 2 Night 19 Week (Tot:13 Tab)", "entities": [[3, 20, "MEDICINE"], [21, 43, "DOSAGE"], [44, 51, "DURATION"]]}
+{"text": "9) SYP TERBINAFORCE l0/SR 3 Afternoon (After Food) 14 Day (Tot:30 Cap)", "entities": [[3, 25, "MEDICINE"], [26, 37, "DOSAGE"], [51, 57, "DURATION"]]}
+{"text": "7) SYRUP ATENOLOL 20MG  2 Afternoon, 3 Night  2O Days", "entities": [[3, 22, "MEDICINE"], [24, 44, "DOSAGE"], [46, 53, "DURATION"]]}
+{"text": "6) TAB ELTROXIN  1 Morning, 1 Evening, 2 Night (After Food)\t22 Month", "entities": [[3, 15, "MEDICINE"], [17, 46, "DOSAGE"], [60, 68, "DURATION"]]}
+{"text": "9) CAP PYRIDOXINE 500  1 Morning, 1/2 Evening (Before Food)  28 Months (Tot:16 Cap)", "entities": [[3, 21, "MEDICINE"], [23, 45, "DOSAGE"], [61, 70, "DURATION"]]}
+{"text": "8) DROPS RANTAC 12.5 3 Afternoon (After Meal)\t21 Months", "entities": [[3, 20, "MEDICINE"], [21, 32, "DOSAGE"], [46, 55, "DURATION"]]}
+{"text": "7) SYRUP OMEPRAZOLE 5O0 3 Night (After Meal)  2 Months (Tot:39 Cap)", "entities": [[3, 23, "MEDICINE"], [24, 31, "DOSAGE"], [46, 54, "DURATION"]]}
+{"text": "2) INJ TAMIFLU\t2 Evening, 3 Night (After Meal)  27 Days", "entities": [[3, 14, "MEDICINE"], [15, 33, "DOSAGE"], [48, 55, "DURATION"]]}
+{"text": "6) TAB ONDANSETRON 3 Morning, 1 Night\t19 Weeks", "entities": [[3, 18, "MEDICINE"], [19, 37, "DOSAGE"], [38, 46, "DURATION"]]}
+{"text": "1) SYP CLARITHROMYCIN 12.5  2 Afternoon  26 Weeks", "entities": [[3, 26, "MEDICINE"], [28, 39, "DOSAGE"], [41, 49, "DURATION"]]}
+{"text": "6) SYP TAMIFLU 1 Afternoon, 1 Evening  29 Weeks", "entities": [[3, 14, "MEDICINE"], [15, 37, "DOSAGE"], [39, 47, "DURATION"]]}
+{"text": "6) SYP PYRIDOXINE 500\t2 Morning, 1/2 Night (After Meal)\t20 Weeks (Tot:42 ml)", "entities": [[3, 21, "MEDICINE"], [22, 42, "DOSAGE"], [56, 64, "DURATION"]]}
+{"text": "9) SYP LEVOLIN 100   2 Afternoon, 1/2 Evening (After Food) 3 Weeks (Tot:23 Cap)", "entities": [[3, 18, "MEDICINE"], [21, 45, "DOSAGE"], [59, 66, "DURATION"]]}
+{"text": "4) TAB. ONOANSETRON  1 Evening\t22 Weeks", "entities": [[3, 19, "MEDICINE"], [21, 30, "DOSAGE"], [31, 39, "DURATION"]]}
+{"text": "7) CAP. MONTAIR 250  1/2 Afternoon (Before Food)\t1 Month", "entities": [[3, 19, "MEDICINE"], [21, 34, "DOSAGE"], [49, 56, "DURATION"]]}
+{"text": "8) OINT PREDNISOLONE 1GM 1 Afternoon (Before Food)\t24 Day", "entities": [[3, 24, "MEDICINE"], [25, 36, "DOSAGE"], [51, 57, "DURATION"]]}
+{"text": "7) INJ TAMIFLU 12.5   3 Morning, 1 Afternoon, 1/2 Evening l1 Week (Tot:50 ml)", "entities": [[3, 19, "MEDICINE"], [22, 57, "DOSAGE"], [58, 65, "DURATION"]]}
+{"text": "2) CAP. PYRIDOXINE 40MG\t3 Night  2S Month", "entities": [[3, 23, "MEDICINE"], [24, 31, "DOSAGE"], [33, 41, "DURATION"]]}
+{"text": "1) SYP. ALBENDAZOLE 625  2 Morning, 2 Night (After Food) 7 Months", "entities": [[3, 23, "MEDICINE"], [25, 43, "DOSAGE"], [57, 65, "DURATION"]]}
+{"text": "3) SYRUP CLARITHROMYCIN 250  1/2 Night (Before Food) 5 Month", "entities": [[3, 27, "MEDICINE"], [29, 38, "DOSAGE"], [53, 60, "DURATION"]]}
+{"text": "4) INJ. CLOPITAB 5MG 1 Afternoon, 1 Night (After Meal)\t3 Day", "entities": [[3, 20, "MEDICINE"], [21, 41, "DOSAGE"], [55, 60, "DURATION"]]}
+{"text": "1) TABLET LEVOCETIRIZINE 250\t2 Morning 30 Day (Tot:59 ml)", "entities": [[3, 28, "MEDICINE"], [29, 38, "DOSAGE"], [39, 45, "DURATION"]]}
+{"text": "6) TAB. TAXIM 20MG  2 Afternoon  5 Weeks", "entities": [[3, 18, "MEDICINE"], [20, 31, "DOSAGE"], [33, 40, "DURATION"]]}
+{"text": "5) SYP. CLOPITAB 200 l Evening, 3 Nigbt  6 Week", "entities": [[3, 20, "MEDICINE"], [21, 39, "DOSAGE"], [41, 47, "DURATION"]]}
+{"text": "7) TAB. ATENOLOL 625   1 Night\t13 Weeks", "entities": [[3, 20, "MEDICINE"], [23, 30, "DOSAGE"], [31, 39, "DURATION"]]}
+{"text": "9) INJ. CLOPITAB 1GM 3 Afternoon, 1 Evening  17 Day (Tot:55 Tab)", "entities": [[3, 20, "MEDICINE"], [21, 43, "DOSAGE"], [45, 51, "DURATION"]]}
+{"text": "6) SYP. MINICYCLINE 40M6 2 Morning, 1 Night (After Food)\t18 Weeks", "entities": [[3, 24, "MEDICINE"], [25, 43, "DOSAGE"], [57, 65, "DURATION"]]}
+{"text": "6) INJ. ATENOLOL  1 Afternoon, 2 Night  30 Weeks (Tot:43 Cap)", "entities": [[3, 16, "MEDICINE"], [18, 38, "DOSAGE"], [40, 48, "DURATION"]]}
+{"text": "4) CAP LEVOTHYROXINE 250   l Morning, 1/2 Afternoon (After Meal)\tl6 Day", "entities": [[3, 24, "MEDICINE"], [27, 51, "DOSAGE"], [65, 71, "DURATION"]]}
+{"text": "2) SYP. ATENOLOL 200\t1 Morning, 2 Afternoon  2 Day", "entities": [[3, 20, "MEDICINE"], [21, 43, "DOSAGE"], [45, 50, "DURATION"]]}
+{"text": "2) CAPSULE TAXIM 500  3 Night (After Food)\t18 Day (Tot:33 Cap)", "entities": [[3, 20, "MEDICINE"], [22, 29, "DOSAGE"], [43, 49, "DURATION"]]}
+{"text": "6) SYP. TERBINAFORCE 10MG  3 Evening 29 Day (Tot:43 Tab)", "entities": [[3, 25, "MEDICINE"], [27, 36, "DOSAGE"], [37, 43, "DURATION"]]}
+{"text": "6) SYRUP LOSARTAN 2 Morning 24 Day (Tot:4 Tab)", "entities": [[3, 17, "MEDICINE"], [18, 27, "DOSAGE"], [28, 34, "DURATION"]]}
+{"text": "2) TABLET DICLOFENAC lOMG  2 Evening, 1 Night (After Meal)  1 Weeks (Tot:38 Cap)", "entities": [[3, 25, "MEDICINE"], [27, 45, "DOSAGE"], [60, 67, "DURATION"]]}
+{"text": "5) SYP ATENOLOL 625\t1 Night (After Meal) 9 Week", "entities": [[3, 19, "MEDICINE"], [20, 27, "DOSAGE"], [41, 47, "DURATION"]]}
+{"text": "2) SYP. TAXIM 1GM\t1 Evening  28 Week (Tot:4O Cap)", "entities": [[3, 17, "MEDICINE"], [18, 27, "DOSAGE"], [29, 36, "DURATION"]]}
+{"text": "8) CAP LEVOCETIRIZINE   1 Morning, 1 Evening (After Food) 27 Week", "entities": [[3, 21, "MEDICINE"], [24, 44, "DOSAGE"], [58, 65, "DURATION"]]}
+{"text": "2) O1NT PREDNISOLONE 1GM 1 Morning, 2 Night (Before Food) 23 Day", "entities": [[3, 24, "MEDICINE"], [25, 43, "DOSAGE"], [58, 64, "DURATION"]]}
+{"text": "9) SYP. M1NICYCLINE 200 1/2 Evening, 1/2 Night (Before Food)  22 Months", "entities": [[3, 23, "MEDICINE"], [24, 46, "DOSAGE"], [62, 71, "DURATION"]]}
+{"text": "3) TABLET OKACET 100 1/2 Afternoon, 1 Evening, 3 Night 7 Months", "entities": [[3, 20, "MEDICINE"], [21, 54, "DOSAGE"], [55, 63, "DURATION"]]}
+{"text": "6) CAP. LEVOCET1RIZINE 10/SR 3 Afternoon  5 Months", "entities": [[3, 28, "MEDICINE"], [29, 40, "DOSAGE"], [42, 50, "DURATION"]]}
+{"text": "3) TAB. MONTAIR 200   1/2 Afternoon, 1/2 Evening (After Food)\t30 Month (Tot:59 Tab)", "entities": [[3, 19, "MEDICINE"], [22, 48, "DOSAGE"], [62, 70, "DURATION"]]}
+{"text": "9) INJ MONOCEF 5MG   1 Morning, 1 Afternoon  5 Day (Tot:35 Tab)", "entities": [[3, 18, "MEDICINE"], [21, 43, "DOSAGE"], [45, 50, "DURATION"]]}
+{"text": "4) DROPS TERBINAFORCE 375\t2 Evening, 3 Night 1 Months", "entities": [[3, 25, "MEDICINE"], [26, 44, "DOSAGE"], [45, 53, "DURATION"]]}
+{"text": "3) CAP LOSARTAN\t1 Morning, 1/2 Evening  l8 Months (Tot:48 Cap)", "entities": [[3, 15, "MEDICINE"], [16, 38, "DOSAGE"], [40, 49, "DURATION"]]}
+{"text": "3) OINT MINICYCLINE 40MG  1/2 Afternoon, 2 Night (Before Food)\t29 Day (Tot:54 Tab)", "entities": [[3, 24, "MEDICINE"], [26, 48, "DOSAGE"], [63, 69, "DURATION"]]}
+{"text": "2) OINT CLARITHROMYCIN 650 1 Evening\t28 Day", "entities": [[3, 26, "MEDICINE"], [27, 36, "DOSAGE"], [37, 43, "DURATION"]]}
+{"text": "7) SYP DICLOFENAC 375 3 Night  7 Days", "entities": [[3, 21, "MEDICINE"], [22, 29, "DOSAGE"], [31, 37, "DURATION"]]}
+{"text": "4) TAB CLOPITAB 625 1 Morning  12 Week", "entities": [[3, 19, "MEDICINE"], [20, 29, "DOSAGE"], [31, 38, "DURATION"]]}
+{"text": "9) INJ CLARITHROMYCIN 1GM 2 Morning\t11 Weeks (Tot:33 Cap)", "entities": [[3, 25, "MEDICINE"], [26, 35, "DOSAGE"], [36, 44, "DURATION"]]}
+{"text": "1) TAB TAXIM   2 Evening (After Food) 30 Weeks", "entities": [[3, 12, "MEDICINE"], [15, 24, "DOSAGE"], [38, 46, "DURATION"]]}
+{"text": "9) CAPSULE ATENOLOL 1 Morning, 1/2 Evening (Before Food)\t27 Day", "entities": [[3, 19, "MEDICINE"], [20, 42, "DOSAGE"], [57, 63, "DURATION"]]}
+{"text": "3) CAP. TRAMAOOL 1/2 Afternoon (After Food)\t18 Month", "entities": [[3, 16, "MEDICINE"], [17, 30, "DOSAGE"], [44, 52, "DURATION"]]}
+{"text": "5) CAP. LEVOLIN 250 2 Evening\t15 Days", "entities": [[3, 19, "MEDICINE"], [20, 29, "DOSAGE"], [30, 37, "DURATION"]]}
+{"text": "1) TABLET CLARITHROMYCIN  1 Night (Before Food) 30 Month", "entities": [[3, 24, "MEDICINE"], [26, 33, "DOSAGE"], [48, 56, "DURATION"]]}
+{"text": "4) SYRUP ZINCOVIT 250   1/2 Morning, 3 Night (After Meal)\t14 Days (Tot:45 ml)", "entities": [[3, 21, "MEDICINE"], [24, 44, "DOSAGE"], [58, 65, "DURATION"]]}
+{"text": "1) INJ LEVOTHYROXINE 10/SR 1 Evening\t12 Week", "entities": [[3, 26, "MEDICINE"], [27, 36, "DOSAGE"], [37, 44, "DURATION"]]}
+{"text": "8) SYP. MINICYCLINE 200\t2 Night (After Food)  14 Week", "entities": [[3, 23, "MEDICINE"], [24, 31, "DOSAGE"], [46, 53, "DURATION"]]}
+{"text": "9) DROPS TAMIFLU 500   1 Morning, 1/2 Night 10 Day", "entities": [[3, 20, "MEDICINE"], [23, 43, "DOSAGE"], [44, 50, "DURATION"]]}
+{"text": "6) SYP. RANTAC 10MG  1/2 Morning, 3 Evening (Before Food) 2 Month", "entities": [[3, 19, "MEDICINE"], [21, 43, "DOSAGE"], [58, 65, "DURATION"]]}

@@ -6,12 +6,13 @@ const express = require('express');
 const mysql = require('mysql2/promise');          // MySQL with promise support
 const multer = require('multer');                 // Middleware for file uploads
 const path = require('path');
-const fs = require('fs');
+const sharp = require('sharp');
 const { spawn } = require('child_process');       // To run Python script
-const Tesseract = require('tesseract.js');        // OCR engine
 const bcrypt = require('bcrypt');                 // Password hashing
 const jwt = require('jsonwebtoken');              // Token-based authentication
 const cors = require('cors');
+
+const ocr = require('./ocr');
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -47,21 +48,13 @@ let pool;
   }
 })();
 
-// Set up file upload destination and naming strategy
-const storage = multer.diskStorage({
-  destination: (_, __, cb) => cb(null, 'uploads'),
-  filename: (_, file, cb) => {
-    const safeName = `${Date.now()}${path.extname(file.originalname)}`;
-    cb(null, safeName);
-  }
-});
+// Uploads are held in memory and discarded after recognition. Render's disk is
+// ephemeral, and the previous disk-based flow leaked files whenever OCR threw
+// before the unlink, or double-unlinked and masked the original error.
 const upload = multer({
-  storage,
+  storage: multer.memoryStorage(),
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB max
 });
-
-// Ensure upload folder exists
-if (!fs.existsSync('uploads')) fs.mkdirSync('uploads');
 
 // Middleware to authenticate JWT token
 function authenticateToken(req, res, next) {
@@ -76,9 +69,23 @@ function authenticateToken(req, res, next) {
   });
 }
 
+// Lets the mobile app wake a sleeping Render instance before the user hits a
+// real screen, instead of paying ~50s on their first login attempt.
+app.get('/health', (_req, res) => {
+  res.json({ status: 'ok', uptime: process.uptime() });
+});
+
 // User registration endpoint
 app.post('/register', async (req, res) => {
   const { email, password, name } = req.body;
+
+  if (!email || !password || !name) {
+    return res.status(400).json({ error: 'Email, password and name are required' });
+  }
+  if (String(password).length < 6) {
+    return res.status(400).json({ error: 'Password must be at least 6 characters' });
+  }
+
   try {
     const [rows] = await pool.execute('SELECT 1 FROM users WHERE email = ?', [email]);
     if (rows.length) return res.status(409).json({ error: 'User already exists' });
@@ -95,6 +102,11 @@ app.post('/register', async (req, res) => {
 // User login endpoint
 app.post('/login', async (req, res) => {
   const { email, password } = req.body;
+
+  if (!email || !password) {
+    return res.status(400).json({ error: 'Email and password are required' });
+  }
+
   try {
     const [rows] = await pool.execute('SELECT * FROM users WHERE email = ?', [email]);
     if (!rows.length) return res.status(401).json({ error: 'Invalid credentials' });
@@ -124,50 +136,118 @@ app.get('/profile', authenticateToken, async (req, res) => {
   }
 });
 
-// Upload image and run OCR + Python-based NER
-app.post('/upload', authenticateToken, (req, res, next) => {
-  upload.single('image')(req, res, async (err) => {
+/**
+ * Run the spaCy extractor over recognised text.
+ *
+ * Text goes in on stdin: OCR output regularly exceeds a safe command-line
+ * length and can contain any character the recognizer hallucinated, both of
+ * which broke the previous argv-based call.
+ *
+ * If Python or spaCy is unavailable the promise resolves with a null result
+ * rather than rejecting, so /upload can still return the raw OCR text.
+ */
+function runExtractor(text) {
+  return new Promise(resolve => {
+    const pythonBin = process.env.PYTHON_BIN || 'python3';
+    const script = path.join(__dirname, 'python', 'predictor.py');
+
+    let py;
+    try {
+      py = spawn(pythonBin, [script]);
+    } catch (err) {
+      return resolve({ ok: false, reason: `spawn failed: ${err.message}` });
+    }
+
+    let stdout = '';
+    let stderr = '';
+    const timer = setTimeout(() => {
+      py.kill('SIGKILL');
+      resolve({ ok: false, reason: 'extractor timed out' });
+    }, 30000);
+
+    py.on('error', err => {
+      clearTimeout(timer);
+      resolve({ ok: false, reason: `python unavailable: ${err.message}` });
+    });
+
+    py.stdout.on('data', chunk => { stdout += chunk; });
+    py.stderr.on('data', chunk => { stderr += chunk; });
+
+    py.on('close', code => {
+      clearTimeout(timer);
+      if (stderr.trim()) console.warn('extractor stderr:', stderr.trim());
+
+      if (code !== 0) {
+        return resolve({ ok: false, reason: `extractor exited ${code}` });
+      }
+      try {
+        resolve({ ok: true, data: JSON.parse(stdout) });
+      } catch {
+        resolve({ ok: false, reason: 'extractor produced invalid JSON' });
+      }
+    });
+
+    py.stdin.on('error', () => { /* closed early; handled via exit code */ });
+    py.stdin.end(text, 'utf8');
+  });
+}
+
+// Upload image, recognise text, then extract medicines
+app.post('/upload', authenticateToken, (req, res) => {
+  upload.single('image')(req, res, async err => {
     if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
       return res.status(413).json({ error: 'File too large. Max size is 10MB.' });
     } else if (err) {
       return res.status(500).json({ error: 'Upload failed' });
     }
 
-    if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
+    if (!req.file || !req.file.buffer || !req.file.buffer.length) {
+      return res.status(400).json({ error: 'No file uploaded' });
+    }
 
-    const filePath = path.join(__dirname, 'uploads', req.file.filename);
+    // Reject non-images up front. Without this, a file that merely has a .jpg
+    // name reaches Tesseract and throws from inside a worker callback, which
+    // takes the whole process down rather than failing this one request.
     try {
-      // Perform OCR
-      const { data: { text } } = await Tesseract.recognize(filePath, 'eng');
-      const cleanText = text.replace(/"/g, '\"').replace(/\n/g, ' ');
+      const meta = await sharp(req.file.buffer, { failOn: 'none' }).metadata();
+      if (!meta.width || !meta.height) throw new Error('no dimensions');
+    } catch {
+      return res.status(400).json({ error: 'Uploaded file is not a readable image' });
+    }
 
-      // Run Python NER script
-      const py = spawn('python', [path.join(__dirname, 'python', 'predictor.py'), cleanText]);
-      let stdout = '', stderr = '';
-      py.stdout.on('data', chunk => stdout += chunk);
-      py.stderr.on('data', chunk => stderr += chunk);
+    try {
+      const { text, confidence, psm, preprocessed } = await ocr.recognize(req.file.buffer);
+      const extraction = await runExtractor(text);
 
-      py.on('close', code => {
-        fs.unlinkSync(filePath); // Delete uploaded file
+      if (!extraction.ok) {
+        // Degrade rather than fail: the user still gets their scanned text and
+        // can enter medicines by hand.
+        console.warn('Extraction unavailable:', extraction.reason);
+        return res.json({
+          ocrText: text,
+          cleanedText: text,
+          medicines: [],
+          meta: {
+            confidence, psm, preprocessed,
+            extractor: 'unavailable',
+            extractorReason: extraction.reason,
+          },
+        });
+      }
 
-        if (code !== 0) {
-          return res.status(500).json({ error: 'NER failed' });
-        }
-
-        try {
-          const result = JSON.parse(stdout);
-          res.json({
-            ocrText: text,
-            cleanedText: result.cleaned_text,
-            medicines: result.medicines
-          });
-        } catch (err) {
-          res.status(500).json({ error: 'Failed to parse NER output' });
-        }
+      res.json({
+        ocrText: text,
+        cleanedText: extraction.data.cleaned_text,
+        medicines: extraction.data.medicines,
+        meta: {
+          confidence, psm, preprocessed,
+          extractor: extraction.data.model.loaded ? 'model' : 'regex',
+          model: extraction.data.model.detail,
+        },
       });
     } catch (err) {
-      fs.unlinkSync(filePath);
-      res.status(500).json({ error: 'OCR failed' });
+      console.error('OCR failed:', err);
+      res.status(500).json({ error: 'Could not read the image. Try a clearer photo.' });
     }
   });
 });
@@ -176,36 +256,73 @@ app.post('/upload', authenticateToken, (req, res, next) => {
 app.get('/saved-medicines', authenticateToken, async (req, res) => {
   try {
     const [rows] = await pool.execute(
-      'SELECT * FROM medicines WHERE user_email = ?',
+      'SELECT * FROM medicines WHERE user_email = ? ORDER BY id',
       [req.user.email]
     );
     res.json(rows);
   } catch (err) {
+    console.error(err);
     res.status(500).json({ error: 'Database error' });
   }
 });
 
 // Save medicines to database
 app.post('/save-medicines', authenticateToken, async (req, res) => {
+  const medicines = req.body.medicines;
+  if (!Array.isArray(medicines)) {
+    return res.status(400).json({ error: 'Medicines array is required' });
+  }
+
+  const valid = medicines.filter(m => m && typeof m.name === 'string' && m.name.trim());
+  if (!valid.length) {
+    return res.status(400).json({ error: 'No medicines with a name were provided' });
+  }
+
+  const conn = await pool.getConnection();
   try {
-    const medicines = req.body.medicines;
-    if (!medicines || !Array.isArray(medicines)) {
-      return res.status(400).json({ error: 'Medicines array is required' });
+    await conn.beginTransaction();
+
+    // The client re-sends its whole list on every save, so inserting blindly
+    // (as this did before) duplicated every existing row each time. Match on
+    // name per user and update in place instead.
+    const [existing] = await conn.execute(
+      'SELECT id, name FROM medicines WHERE user_email = ?',
+      [req.user.email]
+    );
+    const byName = new Map(existing.map(r => [String(r.name).trim().toLowerCase(), r.id]));
+
+    let inserted = 0;
+    let updated = 0;
+
+    for (const medicine of valid) {
+      const key = medicine.name.trim().toLowerCase();
+      const dosage = medicine.dosage ?? null;
+      const notificationId = medicine.notificationId ?? null;
+
+      if (byName.has(key)) {
+        await conn.execute(
+          'UPDATE medicines SET dosage = ?, notification_id = ? WHERE id = ? AND user_email = ?',
+          [dosage, notificationId, byName.get(key), req.user.email]
+        );
+        updated += 1;
+      } else {
+        const [result] = await conn.execute(
+          'INSERT INTO medicines (user_email, name, dosage, notification_id) VALUES (?, ?, ?, ?)',
+          [req.user.email, medicine.name.trim(), dosage, notificationId]
+        );
+        byName.set(key, result.insertId);
+        inserted += 1;
+      }
     }
 
-    const insertQuery = 'INSERT INTO medicines (user_email, name, dosage, notification_id) VALUES (?, ?, ?, ?)';
-    for (const medicine of medicines) {
-      await pool.execute(insertQuery, [
-        req.user.email,
-        medicine.name,
-        medicine.dosage,
-        medicine.notificationId || null,
-      ]);
-    }
-
-    res.status(200).json({ message: 'Medicines saved successfully' });
+    await conn.commit();
+    res.status(200).json({ message: 'Medicines saved successfully', inserted, updated });
   } catch (err) {
+    await conn.rollback();
+    console.error(err);
     res.status(500).json({ error: 'Database error' });
+  } finally {
+    conn.release();
   }
 });
 
@@ -214,29 +331,59 @@ app.put('/update-medicine/:id', authenticateToken, async (req, res) => {
   const { id } = req.params;
   const { name, dosage, notificationId } = req.body;
 
+  if (!name || !String(name).trim()) {
+    return res.status(400).json({ error: 'Medicine name is required' });
+  }
+
   try {
-    // Check if the medicine belongs to the user
-    const [rows] = await pool.execute(
-      'SELECT * FROM medicines WHERE id = ? AND user_email = ?',
-      [id, req.user.email]
+    // Scope the update to the caller's own rows; a mismatch means either the
+    // row is gone or it belongs to someone else, and both are a 404 here.
+    const [result] = await pool.execute(
+      'UPDATE medicines SET name = ?, dosage = ?, notification_id = ? WHERE id = ? AND user_email = ?',
+      [String(name).trim(), dosage ?? null, notificationId ?? null, id, req.user.email]
     );
-    if (!rows.length) {
+
+    if (!result.affectedRows) {
       return res.status(404).json({ error: 'Medicine not found or unauthorized' });
     }
 
-    // Update medicine info
-    await pool.execute(
-      'UPDATE medicines SET name = ?, dosage = ?, notification_id = ? WHERE id = ? AND user_email = ?',
-      [name, dosage, notificationId || null, id, req.user.email]
-    );
-
     res.status(200).json({ message: 'Medicine updated successfully' });
   } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// Delete a specific medicine by ID
+app.delete('/delete-medicine/:id', authenticateToken, async (req, res) => {
+  const { id } = req.params;
+
+  try {
+    const [result] = await pool.execute(
+      'DELETE FROM medicines WHERE id = ? AND user_email = ?',
+      [id, req.user.email]
+    );
+
+    if (!result.affectedRows) {
+      return res.status(404).json({ error: 'Medicine not found or unauthorized' });
+    }
+
+    res.status(200).json({ message: 'Medicine deleted successfully' });
+  } catch (err) {
+    console.error(err);
     res.status(500).json({ error: 'Database error' });
   }
 });
 
 // Start the server
-app.listen(port, () => {
+const server = app.listen(port, () => {
   console.log(`✅ Server listening on http://localhost:${port}`);
 });
+
+// Release the Tesseract worker on shutdown so Render restarts cleanly.
+for (const signal of ['SIGTERM', 'SIGINT']) {
+  process.on(signal, async () => {
+    await ocr.shutdown();
+    server.close(() => process.exit(0));
+  });
+}

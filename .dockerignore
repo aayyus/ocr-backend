@@ -1,0 +1,14 @@
+node_modules
+.git
+.env
+
+# Stray dev uploads, ~13MB, not needed at runtime.
+uploads
+
+.tesseract-cache
+python/__pycache__
+python/train.spacy
+python/dev.spacy
+
+# The superseded first-generation model; predictor.py prefers v2.
+python/medicine_ner_model

@@ -1,30 +1,51 @@
-# Import spaCy and helper classes
-import spacy
-from spacy.training.example import Example  # Used to wrap training examples
-from train_data import TRAIN_DATA           # Your annotated training data
+"""
+Trains the medicine NER model.
 
-# Create a blank English NLP model
-nlp = spacy.blank("en")
+Replaces the previous script, which did 20 unbatched passes over the whole
+corpus with no dropout and no held-out data, then saved over the live model
+directory. It reported a perfect F1 because it was scored on its own training
+set -- see build_dataset.py for why that number was meaningless.
 
-# Add a Named Entity Recognizer (NER) pipeline component
-ner = nlp.add_pipe("ner")
+The pipeline is now:
 
-# Add entity labels to the NER component based on TRAIN_DATA
-for _, annotations in TRAIN_DATA:
-    for ent in annotations.get("entities"):
-        ner.add_label(ent[2])  # ent[2] is the entity label (e.g., "MEDICINE")
+    python build_dataset.py     # generate train/dev with disjoint vocabularies
+    python train_ner.py         # train and score against the held-out dev set
 
-# Initialize the training optimizer
-optimizer = nlp.begin_training()
+Output lands in medicine_ner_model_v2/, which predictor.py prefers over the
+older medicine_ner_model/.
+"""
 
-# Train the model for 20 iterations
-for i in range(20):
-    for text, annotations in TRAIN_DATA:
-        # Create an Example object for supervised training
-        example = Example.from_dict(nlp.make_doc(text), annotations)
-        # Update the model with this example
-        nlp.update([example], sgd=optimizer)
+import subprocess
+import sys
+from pathlib import Path
 
-# Save the trained model to disk
-nlp.to_disk("medicine_ner_model")
-print("✅ Model training complete and saved to 'medicine_ner_model'")
+HERE = Path(__file__).parent
+CONFIG = HERE / "ner_config.cfg"
+OUTPUT = HERE / "medicine_ner_model_v2"
+
+
+def main():
+    train = HERE / "train.spacy"
+    dev = HERE / "dev.spacy"
+
+    if not train.exists() or not dev.exists():
+        sys.exit("Missing train.spacy/dev.spacy -- run: python build_dataset.py")
+    if not CONFIG.exists():
+        sys.exit(
+            f"Missing {CONFIG.name} -- regenerate with:\n"
+            "  python -m spacy init config ner_config.cfg --lang en "
+            "--pipeline ner --optimize efficiency"
+        )
+
+    cmd = [
+        sys.executable, "-m", "spacy", "train", str(CONFIG),
+        "--paths.train", str(train),
+        "--paths.dev", str(dev),
+        "--output", str(OUTPUT),
+    ]
+    print("running:", " ".join(cmd))
+    raise SystemExit(subprocess.call(cmd))
+
+
+if __name__ == "__main__":
+    main()

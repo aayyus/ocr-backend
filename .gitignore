@@ -1,1 +1,16 @@
 node_modules
+
+# Secrets. This file was previously committed; see README before rotating.
+.env
+
+# Runtime scratch
+uploads/
+.tesseract-cache/
+
+# Python bytecode
+python/__pycache__/
+__pycache__/
+
+# Training artifacts, regenerate with: python python/build_dataset.py
+python/train.spacy
+python/dev.spacy
