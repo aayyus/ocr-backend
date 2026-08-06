@@ -69,7 +69,8 @@ downscaling cancels it.
 | `SECRET_KEY` | yes | JWT signing key. Service exits if unset. |
 | `DB_HOST` / `DB_USER` / `DB_PASSWORD` / `DB_NAME` | yes | MySQL connection |
 | `ANTHROPIC_API_KEY` | no | Enables reader 1 (best quality, handwriting). |
-| `GOOGLE_VISION_API_KEY` | no | Enables reader 2 (free tier, handwriting). Restrict the key to the Cloud Vision API. |
+| `GOOGLE_VISION_API_KEY` | no | Enables reader 2. Restrict the key to the Cloud Vision API. |
+| `GOOGLE_SERVICE_ACCOUNT_JSON` | no | Alternative to the above: the whole service-account key file as one value. Needed when an org policy blocks API key creation. |
 | `OCR_MULTI_PASS` | no | `1` runs a second Tesseract segmentation pass: ~1 more token found, roughly double the time. |
 | `PYTHON_BIN` | no | Interpreter for the spaCy extractor. Set by the Dockerfile. |
 | `PORT` | no | Defaults to 3000 |

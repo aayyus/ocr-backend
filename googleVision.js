@@ -13,17 +13,25 @@
  *
  * Free for 1,000 images/month, then roughly $1.50 per 1,000.
  *
- * Auth is an API key rather than a service-account JSON file: Render stores
- * environment variables as single-line strings, and a multi-line JSON key is
- * awkward and easy to corrupt in that box.
+ * Two auth modes, because which one you can use is not always your choice:
  *
- * Restrict the key to the Cloud Vision API in the Google Cloud console — an
- * unrestricted key is usable by anyone who obtains it.
+ *   GOOGLE_VISION_API_KEY        Simplest. Sent as a query parameter.
+ *   GOOGLE_SERVICE_ACCOUNT_JSON  The whole service-account JSON, as one
+ *                                environment variable. Used when an
+ *                                organisation policy blocks API key creation,
+ *                                which is common on university and workplace
+ *                                Google Workspace accounts.
+ *
+ * The API key path is preferred when both are set, purely because it is one
+ * less moving part. Restrict any API key to the Cloud Vision API in the
+ * console — an unrestricted key is usable by anyone who obtains it.
  */
 
 const sharp = require('sharp');
+const { JWT } = require('google-auth-library');
 
 const ENDPOINT = 'https://vision.googleapis.com/v1/images:annotate';
+const SCOPE = 'https://www.googleapis.com/auth/cloud-vision';
 
 // Vision accepts up to 20MB per request and the base64 encoding inflates by
 // ~33%, so bound the long edge. This is also plenty of detail for the model.
@@ -31,9 +39,60 @@ const MAX_EDGE = 2400;
 
 const TIMEOUT_MS = 30000;
 
-/** True when a key is configured and the reader can be attempted. */
+/** True when either credential is configured and the reader can be attempted. */
 function isAvailable() {
-  return Boolean(process.env.GOOGLE_VISION_API_KEY);
+  return Boolean(
+    process.env.GOOGLE_VISION_API_KEY || process.env.GOOGLE_SERVICE_ACCOUNT_JSON
+  );
+}
+
+let jwtClient = null;
+
+/**
+ * Build the request URL and headers for whichever credential is configured.
+ * Returns {error} rather than throwing so the caller can fall through to
+ * Tesseract like any other failure.
+ */
+async function authorize() {
+  if (process.env.GOOGLE_VISION_API_KEY) {
+    const key = encodeURIComponent(process.env.GOOGLE_VISION_API_KEY);
+    return { url: `${ENDPOINT}?key=${key}`, headers: {} };
+  }
+
+  const raw = process.env.GOOGLE_SERVICE_ACCOUNT_JSON;
+  if (!raw) return { error: 'no Google credentials configured' };
+
+  let credentials;
+  try {
+    credentials = JSON.parse(raw);
+  } catch {
+    return {
+      error:
+        'GOOGLE_SERVICE_ACCOUNT_JSON is not valid JSON — paste the whole key file contents',
+    };
+  }
+  if (!credentials.client_email || !credentials.private_key) {
+    return { error: 'service account JSON is missing client_email or private_key' };
+  }
+
+  try {
+    if (!jwtClient) {
+      jwtClient = new JWT({
+        email: credentials.client_email,
+        // Render's environment editor can turn real newlines into a literal
+        // backslash-n, which makes the PEM unparseable. Restore them.
+        key: credentials.private_key.replace(/\\n/g, '\n'),
+        scopes: [SCOPE],
+      });
+    }
+    // The client caches and refreshes the token itself.
+    const { token } = await jwtClient.getAccessToken();
+    if (!token) return { error: 'could not obtain an access token' };
+    return { url: ENDPOINT, headers: { Authorization: `Bearer ${token}` } };
+  } catch (err) {
+    jwtClient = null; // let the next request rebuild rather than wedging
+    return { error: `service account auth failed: ${err.message}` };
+  }
 }
 
 async function prepare(input) {
@@ -62,8 +121,12 @@ async function prepare(input) {
  * @returns {Promise<{ok: boolean, text?: string, confidence?: number, reason?: string}>}
  */
 async function recognize(input) {
-  const key = process.env.GOOGLE_VISION_API_KEY;
-  if (!key) return { ok: false, reason: 'GOOGLE_VISION_API_KEY not configured' };
+  if (!isAvailable()) {
+    return { ok: false, reason: 'no Google credentials configured' };
+  }
+
+  const auth = await authorize();
+  if (auth.error) return { ok: false, reason: auth.error };
 
   let jpeg;
   try {
@@ -76,9 +139,9 @@ async function recognize(input) {
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
   try {
-    const response = await fetch(`${ENDPOINT}?key=${encodeURIComponent(key)}`, {
+    const response = await fetch(auth.url, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: { 'Content-Type': 'application/json', ...auth.headers },
       signal: controller.signal,
       body: JSON.stringify({
         requests: [
