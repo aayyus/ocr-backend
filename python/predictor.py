@@ -117,13 +117,28 @@ def regex_fields(entry):
     )
 
 
+def clean_field(value):
+    """
+    Keep only the first line of a field and collapse runs of whitespace.
+
+    Cloud OCR returns each table column on its own line, so a model entity
+    span can run past the end of its column and swallow the next one -- a
+    dosage of "2 Night\\n3 Days" is really the dosage plus the duration.
+    """
+    return re.sub(r"\s+", " ", value.split("\n")[0]).strip()
+
+
 def model_fields(doc):
     """First entity of each label wins; entries describe a single medicine."""
     found = {"MEDICINE": "", "DOSAGE": "", "DURATION": ""}
     for ent in doc.ents:
         if ent.label_ in found and not found[ent.label_]:
             found[ent.label_] = ent.text.strip()
-    return found["MEDICINE"], found["DOSAGE"], found["DURATION"]
+    return (
+        found["MEDICINE"],
+        clean_field(found["DOSAGE"]),
+        clean_field(found["DURATION"]),
+    )
 
 
 # --- Plausibility filtering ----------------------------------------------

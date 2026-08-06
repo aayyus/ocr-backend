@@ -14,6 +14,7 @@ const cors = require('cors');
 
 const ocr = require('./ocr');
 const vision = require('./vision');
+const googleVision = require('./googleVision');
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -248,12 +249,40 @@ app.post('/upload', authenticateToken, (req, res) => {
         });
       }
 
-      // Fall through to Tesseract rather than failing the request.
-      console.warn('Vision reader unavailable, falling back to OCR:', result.reason);
+      // Fall through to a text-based reader rather than failing the request.
+      console.warn('Vision reader unavailable, falling back:', result.reason);
     }
 
     try {
-      const { text, confidence, psm, preprocessed } = await ocr.recognize(req.file.buffer);
+      // Text source, best available first. Google Vision reads handwriting and
+      // costs no local CPU; Tesseract is the offline floor. Either way the
+      // text goes through the same extractor.
+      let text;
+      let source;
+      let confidence;
+      let psm;
+      let preprocessed;
+
+      if (googleVision.isAvailable()) {
+        const gv = await googleVision.recognize(req.file.buffer);
+        if (gv.ok) {
+          text = gv.text;
+          confidence = gv.confidence;
+          source = 'google-vision';
+        } else {
+          console.warn('Google Vision unavailable, falling back to Tesseract:', gv.reason);
+        }
+      }
+
+      if (text === undefined) {
+        const local = await ocr.recognize(req.file.buffer);
+        text = local.text;
+        confidence = local.confidence;
+        psm = local.psm;
+        preprocessed = local.preprocessed;
+        source = 'tesseract';
+      }
+
       const extraction = await runExtractor(text);
 
       if (!extraction.ok) {
@@ -265,7 +294,7 @@ app.post('/upload', authenticateToken, (req, res) => {
           cleanedText: text,
           medicines: [],
           meta: {
-            confidence, psm, preprocessed,
+            reader: source, confidence, psm, preprocessed,
             extractor: 'unavailable',
             extractorReason: extraction.reason,
           },
@@ -277,13 +306,13 @@ app.post('/upload', authenticateToken, (req, res) => {
         cleanedText: extraction.data.cleaned_text,
         medicines: extraction.data.medicines,
         meta: {
-          confidence, psm, preprocessed,
+          reader: source, confidence, psm, preprocessed,
           extractor: extraction.data.model.loaded ? 'model' : 'regex',
           model: extraction.data.model.detail,
         },
       });
     } catch (err) {
-      console.error('OCR failed:', err);
+      console.error('Reading failed:', err);
       res.status(500).json({ error: 'Could not read the image. Try a clearer photo.' });
     }
   });

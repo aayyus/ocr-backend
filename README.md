@@ -5,22 +5,32 @@ medicines a user saves.
 
 ## How a prescription is read
 
-`/upload` has two readers and picks the best one available at runtime.
+`/upload` has three readers and picks the best one available at runtime. Each
+falls through to the next automatically, so the service works with no keys
+configured at all — it just can't read handwriting in that state.
 
 ```
-image ──> vision reader (Claude)          preferred; handles handwriting
-            │  image -> structured medicines in one step
-            │  requires ANTHROPIC_API_KEY
+image ──> 1. Claude vision            ANTHROPIC_API_KEY
+            │   image -> medicines in one step. Best quality,
+            │   handles handwriting. ~$0.05/scan.
             │
-            └─ unavailable / failed
-                 ↓
-          Tesseract + spaCy               printed prescriptions only
-             preprocess -> OCR text -> NER -> medicines
+            └─> 2. Google Cloud Vision    GOOGLE_VISION_API_KEY
+                  │   image -> text (reads handwriting), then the
+                  │   extractor below. Free for 1,000/month.
+                  │
+                  └─> 3. Tesseract          no key needed
+                        image -> text, printed only, ~35s of CPU
+                                    │
+                                    ↓
+                        python/predictor.py   text -> medicines
+                        (spaCy NER + regex; used by readers 2 and 3)
 ```
 
-The fallback is automatic: with no API key configured the service still works,
-it just cannot read handwriting. Tesseract is trained on printed glyphs and
-produces noise on cursive, which no amount of preprocessing fixes.
+Tiers 2 and 3 differ only in where the text comes from; both feed the same
+extractor. Tier 1 replaces both stages.
+
+Tesseract is trained on printed glyphs and returns noise on cursive, which no
+amount of preprocessing fixes — handwriting needs tier 1 or 2.
 
 ### Vision reader
 
@@ -58,7 +68,9 @@ downscaling cancels it.
 |---|---|---|
 | `SECRET_KEY` | yes | JWT signing key. Service exits if unset. |
 | `DB_HOST` / `DB_USER` / `DB_PASSWORD` / `DB_NAME` | yes | MySQL connection |
-| `ANTHROPIC_API_KEY` | no | Enables the vision reader. Without it, printed prescriptions only. |
+| `ANTHROPIC_API_KEY` | no | Enables reader 1 (best quality, handwriting). |
+| `GOOGLE_VISION_API_KEY` | no | Enables reader 2 (free tier, handwriting). Restrict the key to the Cloud Vision API. |
+| `OCR_MULTI_PASS` | no | `1` runs a second Tesseract segmentation pass: ~1 more token found, roughly double the time. |
 | `PYTHON_BIN` | no | Interpreter for the spaCy extractor. Set by the Dockerfile. |
 | `PORT` | no | Defaults to 3000 |
 
