@@ -283,6 +283,13 @@ app.post('/upload', authenticateToken, (req, res) => {
       let psm;
       let preprocessed;
 
+      // When a configured reader fails we fall back silently, which is right
+      // for users but leaves an operator unable to tell a missing credential
+      // from a rejected one. The reason is carried through to the response so
+      // it is visible without trawling deploy logs. The endpoint requires a
+      // JWT, and reader failure reasons never contain credentials.
+      let fallbackReason;
+
       if (googleVision.isAvailable()) {
         const gv = await googleVision.recognize(req.file.buffer);
         if (gv.ok) {
@@ -290,6 +297,7 @@ app.post('/upload', authenticateToken, (req, res) => {
           confidence = gv.confidence;
           source = 'google-vision';
         } else {
+          fallbackReason = gv.reason;
           console.warn('Google Vision unavailable, falling back to Tesseract:', gv.reason);
         }
       }
@@ -314,7 +322,7 @@ app.post('/upload', authenticateToken, (req, res) => {
           cleanedText: text,
           medicines: [],
           meta: {
-            reader: source, confidence, psm, preprocessed,
+            reader: source, fallbackReason, confidence, psm, preprocessed,
             extractor: 'unavailable',
             extractorReason: extraction.reason,
           },
@@ -326,7 +334,7 @@ app.post('/upload', authenticateToken, (req, res) => {
         cleanedText: extraction.data.cleaned_text,
         medicines: extraction.data.medicines,
         meta: {
-          reader: source, confidence, psm, preprocessed,
+          reader: source, fallbackReason, confidence, psm, preprocessed,
           extractor: extraction.data.model.loaded ? 'model' : 'regex',
           model: extraction.data.model.detail,
         },
