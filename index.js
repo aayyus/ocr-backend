@@ -73,8 +73,28 @@ function authenticateToken(req, res, next) {
 
 // Lets the mobile app wake a sleeping Render instance before the user hits a
 // real screen, instead of paying ~50s on their first login attempt.
+//
+// It also reports which readers the process can actually see. Working out why
+// /upload fell back to Tesseract otherwise means reading deploy logs and
+// guessing whether an environment variable reached the container; this answers
+// that in one request. Booleans only -- never the credentials themselves.
 app.get('/health', (_req, res) => {
-  res.json({ status: 'ok', uptime: process.uptime() });
+  res.json({
+    status: 'ok',
+    uptime: process.uptime(),
+    readers: {
+      claudeVision: vision.isAvailable(),
+      googleVision: googleVision.isAvailable(),
+      tesseract: true, // bundled, always available
+    },
+    // Which credential shape was found, to distinguish "not set" from
+    // "set but wrong variable name".
+    googleAuth: process.env.GOOGLE_VISION_API_KEY
+      ? 'api-key'
+      : process.env.GOOGLE_SERVICE_ACCOUNT_JSON
+        ? 'service-account'
+        : 'none',
+  });
 });
 
 // User registration endpoint
