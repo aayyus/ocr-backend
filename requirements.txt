@@ -7,3 +7,10 @@
 # The trained model is committed under python/medicine_ner_model_v2, so no
 # model download is needed at build or run time.
 spacy>=3.8.5,<3.9.0
+
+# `import spacy` pulls in its CLI, which needs typer -> click. On a clean
+# install of spacy 3.8.14 click was not resolved, so `import spacy` failed with
+# ModuleNotFoundError and predictor.py silently degraded to regex while
+# reporting "spacy-not-installed". Pinning it explicitly is the fix; verified
+# by building the image and importing spacy inside it.
+click>=8.0

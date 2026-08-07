@@ -1,0 +1,51 @@
+# Render Blueprint.
+#
+# Render often does not expose the runtime setting on a service that was
+# already created, so an existing Node service cannot always be switched to
+# Docker through the dashboard. This file declares the runtime instead: point
+# Render at the repo as a Blueprint and it provisions the service correctly
+# from the start, no dropdown required.
+#
+#   Render dashboard -> New -> Blueprint -> pick this repo -> Apply
+#
+# Secrets are marked `sync: false`, which means Render prompts for them rather
+# than reading them from this file. Never put a real value here -- it is
+# committed to the repo.
+
+services:
+  - type: web
+    name: ocr-backend
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    region: oregon
+    # Render restarts the service if this stops responding. It is also the
+    # endpoint the mobile app pings to wake a sleeping instance.
+    healthCheckPath: /health
+    envVars:
+      # --- required ---
+      - key: SECRET_KEY
+        sync: false
+      - key: DB_HOST
+        sync: false
+      - key: DB_USER
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        sync: false
+
+      # --- optional readers; see README ---
+      # Whole service-account key file as one value.
+      - key: GOOGLE_SERVICE_ACCOUNT_JSON
+        sync: false
+      # Alternative to the above, if your account can create API keys.
+      - key: GOOGLE_VISION_API_KEY
+        sync: false
+      # Enables the Claude reader (best quality, reads handwriting).
+      - key: ANTHROPIC_API_KEY
+        sync: false
+
+      # Set by the image; listed so it is visible in the dashboard.
+      - key: PYTHON_BIN
+        value: /opt/venv/bin/python
