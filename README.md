@@ -96,7 +96,16 @@ that means setting the service runtime to **Docker**.
 | GET | `/saved-medicines` | JWT | List saved medicines |
 | POST | `/save-medicines` | JWT | Upsert medicines by name |
 | PUT | `/update-medicine/:id` | JWT | Edit one medicine |
-| DELETE | `/delete-medicine/:id` | JWT | Remove one medicine |
+| DELETE | `/delete-medicine/:id` | JWT | Remove one medicine and its dose history |
+| GET | `/dose-logs?from=YYYY-MM-DD` | JWT | Doses marked taken or skipped (default: last 30 days) |
+| POST | `/dose-logs` | JWT | Mark one dose `taken` / `skipped`, or `null` to undo |
+
+Medicines carry an optional `duration` ("8 Days") and `start_date`, which the
+app turns into a course with an end. On startup the service adds those two
+nullable columns and the `dose_logs` table if they are missing (see
+`ensureSchema` in `index.js`). The migration only adds; if the database user
+cannot alter tables the service still runs, without courses or dose history —
+`/health` reports which under `features`.
 
 ## Retraining the NER model
 

@@ -38,12 +38,61 @@ const dbConfig = {
   database: process.env.DB_NAME || 'ocr_app',
 };
 
+// What the connected database supports. The service predates these tables and
+// columns, so each feature checks its flag and degrades instead of failing a
+// query if the migration below could not run (for example, a database user
+// without ALTER rights).
+const schema = { courseColumns: false, doseLogs: false };
+
+// Additive, idempotent migration: nullable columns and a new table only.
+// Nothing existing is altered or dropped, so older deployments of this service
+// keep working against the same database.
+async function ensureSchema() {
+  try {
+    const [cols] = await pool.query('SHOW COLUMNS FROM medicines');
+    const have = new Set(cols.map(c => c.Field));
+    if (!have.has('duration')) {
+      await pool.query('ALTER TABLE medicines ADD COLUMN duration VARCHAR(64) NULL');
+    }
+    if (!have.has('start_date')) {
+      await pool.query('ALTER TABLE medicines ADD COLUMN start_date DATE NULL');
+    }
+    schema.courseColumns = true;
+  } catch (err) {
+    console.warn('Course columns unavailable (durations will not be stored):', err.message);
+  }
+
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS dose_logs (
+        id INT NOT NULL AUTO_INCREMENT,
+        user_email VARCHAR(255) NOT NULL,
+        medicine_id INT NOT NULL,
+        dose_date DATE NOT NULL,
+        slot VARCHAR(16) NOT NULL,
+        status VARCHAR(16) NOT NULL,
+        logged_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        UNIQUE KEY one_log_per_dose (user_email, medicine_id, dose_date, slot)
+      )`);
+    schema.doseLogs = true;
+  } catch (err) {
+    console.warn('Dose log table unavailable (history will stay on the device):', err.message);
+  }
+}
+
 // Create MySQL connection pool
 let pool;
 (async () => {
   try {
-    pool = await mysql.createPool({ ...dbConfig, waitForConnections: true, connectionLimit: 10 });
+    pool = await mysql.createPool({
+      ...dbConfig,
+      waitForConnections: true,
+      connectionLimit: 10,
+      dateStrings: true, // DATE columns as 'YYYY-MM-DD', never shifted by timezone
+    });
     console.log('✅ Connected to MySQL');
+    await ensureSchema();
   } catch (err) {
     console.error('❌ MySQL connection error:', err);
     process.exit(1);
@@ -94,6 +143,7 @@ app.get('/health', (_req, res) => {
       : process.env.GOOGLE_SERVICE_ACCOUNT_JSON
         ? 'service-account'
         : 'none',
+    features: { courses: schema.courseColumns, doseLogs: schema.doseLogs },
   });
 });
 
@@ -346,14 +396,28 @@ app.post('/upload', authenticateToken, (req, res) => {
   });
 });
 
+// Columns every medicine read returns. start_date comes back as a plain
+// 'YYYY-MM-DD' string (the pool sets dateStrings) so no timezone shifts it.
+const MEDICINE_COLUMNS = () =>
+  schema.courseColumns
+    ? 'id, name, dosage, notification_id, duration, start_date'
+    : 'id, name, dosage, notification_id';
+
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
+const SLOTS = ['morning', 'afternoon', 'evening', 'night'];
+
+async function listMedicines(conn, email) {
+  const [rows] = await conn.execute(
+    `SELECT ${MEDICINE_COLUMNS()} FROM medicines WHERE user_email = ? ORDER BY id`,
+    [email]
+  );
+  return rows;
+}
+
 // Fetch saved medicines for the authenticated user
 app.get('/saved-medicines', authenticateToken, async (req, res) => {
   try {
-    const [rows] = await pool.execute(
-      'SELECT * FROM medicines WHERE user_email = ? ORDER BY id',
-      [req.user.email]
-    );
-    res.json(rows);
+    res.json(await listMedicines(pool, req.user.email));
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Database error' });
@@ -376,9 +440,8 @@ app.post('/save-medicines', authenticateToken, async (req, res) => {
   try {
     await conn.beginTransaction();
 
-    // The client re-sends its whole list on every save, so inserting blindly
-    // (as this did before) duplicated every existing row each time. Match on
-    // name per user and update in place instead.
+    // Match on name per user and update in place, so saving the same
+    // prescription twice never duplicates a row.
     const [existing] = await conn.execute(
       'SELECT id, name FROM medicines WHERE user_email = ?',
       [req.user.email]
@@ -391,26 +454,54 @@ app.post('/save-medicines', authenticateToken, async (req, res) => {
     for (const medicine of valid) {
       const key = medicine.name.trim().toLowerCase();
       const dosage = medicine.dosage ?? null;
-      const notificationId = medicine.notificationId ?? null;
+      const duration = medicine.duration ? String(medicine.duration).slice(0, 64) : null;
+      // The client sends its own local date: "today" on the server is UTC and
+      // would start an evening prescription a day early or late.
+      const startDate = ISO_DATE.test(medicine.startDate || '') ? medicine.startDate : null;
 
       if (byName.has(key)) {
-        await conn.execute(
-          'UPDATE medicines SET dosage = ?, notification_id = ? WHERE id = ? AND user_email = ?',
-          [dosage, notificationId, byName.get(key), req.user.email]
-        );
+        if (schema.courseColumns) {
+          // A re-saved medicine is a new course: restart it when the client
+          // supplies a start date, otherwise leave the running course alone.
+          await conn.execute(
+            `UPDATE medicines
+                SET dosage = ?, duration = COALESCE(?, duration),
+                    start_date = COALESCE(?, start_date)
+              WHERE id = ? AND user_email = ?`,
+            [dosage, duration, startDate, byName.get(key), req.user.email]
+          );
+        } else {
+          await conn.execute(
+            'UPDATE medicines SET dosage = ? WHERE id = ? AND user_email = ?',
+            [dosage, byName.get(key), req.user.email]
+          );
+        }
         updated += 1;
       } else {
-        const [result] = await conn.execute(
-          'INSERT INTO medicines (user_email, name, dosage, notification_id) VALUES (?, ?, ?, ?)',
-          [req.user.email, medicine.name.trim(), dosage, notificationId]
-        );
+        const [result] = schema.courseColumns
+          ? await conn.execute(
+              `INSERT INTO medicines (user_email, name, dosage, duration, start_date)
+               VALUES (?, ?, ?, ?, COALESCE(?, CURDATE()))`,
+              [req.user.email, medicine.name.trim(), dosage, duration, startDate]
+            )
+          : await conn.execute(
+              'INSERT INTO medicines (user_email, name, dosage) VALUES (?, ?, ?)',
+              [req.user.email, medicine.name.trim(), dosage]
+            );
         byName.set(key, result.insertId);
         inserted += 1;
       }
     }
 
     await conn.commit();
-    res.status(200).json({ message: 'Medicines saved successfully', inserted, updated });
+    // Return the full list so the client has server ids immediately, without
+    // a second round trip before it can schedule reminders.
+    res.status(200).json({
+      message: 'Medicines saved successfully',
+      inserted,
+      updated,
+      medicines: await listMedicines(conn, req.user.email),
+    });
   } catch (err) {
     await conn.rollback();
     console.error(err);
@@ -423,7 +514,7 @@ app.post('/save-medicines', authenticateToken, async (req, res) => {
 // Update a specific medicine by ID
 app.put('/update-medicine/:id', authenticateToken, async (req, res) => {
   const { id } = req.params;
-  const { name, dosage, notificationId } = req.body;
+  const { name, dosage, duration, startDate } = req.body;
 
   if (!name || !String(name).trim()) {
     return res.status(400).json({ error: 'Medicine name is required' });
@@ -432,10 +523,25 @@ app.put('/update-medicine/:id', authenticateToken, async (req, res) => {
   try {
     // Scope the update to the caller's own rows; a mismatch means either the
     // row is gone or it belongs to someone else, and both are a 404 here.
-    const [result] = await pool.execute(
-      'UPDATE medicines SET name = ?, dosage = ?, notification_id = ? WHERE id = ? AND user_email = ?',
-      [String(name).trim(), dosage ?? null, notificationId ?? null, id, req.user.email]
-    );
+    const [result] = schema.courseColumns
+      ? await pool.execute(
+          `UPDATE medicines
+              SET name = ?, dosage = ?, duration = ?,
+                  start_date = COALESCE(?, start_date)
+            WHERE id = ? AND user_email = ?`,
+          [
+            String(name).trim(),
+            dosage ?? null,
+            duration ? String(duration).slice(0, 64) : null,
+            ISO_DATE.test(startDate || '') ? startDate : null,
+            id,
+            req.user.email,
+          ]
+        )
+      : await pool.execute(
+          'UPDATE medicines SET name = ?, dosage = ? WHERE id = ? AND user_email = ?',
+          [String(name).trim(), dosage ?? null, id, req.user.email]
+        );
 
     if (!result.affectedRows) {
       return res.status(404).json({ error: 'Medicine not found or unauthorized' });
@@ -462,7 +568,79 @@ app.delete('/delete-medicine/:id', authenticateToken, async (req, res) => {
       return res.status(404).json({ error: 'Medicine not found or unauthorized' });
     }
 
+    if (schema.doseLogs) {
+      await pool.execute(
+        'DELETE FROM dose_logs WHERE medicine_id = ? AND user_email = ?',
+        [id, req.user.email]
+      );
+    }
+
     res.status(200).json({ message: 'Medicine deleted successfully' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// --- Dose log: which scheduled doses were taken or skipped ----------------
+
+// Doses logged on or after ?from=YYYY-MM-DD (defaults to the last 30 days)
+app.get('/dose-logs', authenticateToken, async (req, res) => {
+  if (!schema.doseLogs) return res.json([]);
+  const from = ISO_DATE.test(req.query.from || '') ? req.query.from : null;
+
+  try {
+    const [rows] = await pool.execute(
+      `SELECT medicine_id, dose_date, slot, status, logged_at
+         FROM dose_logs
+        WHERE user_email = ?
+          AND dose_date >= COALESCE(?, DATE_SUB(CURDATE(), INTERVAL 30 DAY))
+        ORDER BY dose_date, slot`,
+      [req.user.email, from]
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// Record one dose as taken or skipped; status null clears the record (undo)
+app.post('/dose-logs', authenticateToken, async (req, res) => {
+  if (!schema.doseLogs) {
+    return res.status(503).json({ error: 'Dose history is not available on this server' });
+  }
+
+  const { medicineId, date, slot, status } = req.body;
+  if (!Number.isInteger(medicineId) || !ISO_DATE.test(date || '') || !SLOTS.includes(slot)) {
+    return res.status(400).json({ error: 'medicineId, date (YYYY-MM-DD) and slot are required' });
+  }
+  if (status !== null && status !== 'taken' && status !== 'skipped') {
+    return res.status(400).json({ error: 'status must be "taken", "skipped" or null' });
+  }
+
+  try {
+    // Only allow logging against the caller's own medicine.
+    const [owned] = await pool.execute(
+      'SELECT 1 FROM medicines WHERE id = ? AND user_email = ?',
+      [medicineId, req.user.email]
+    );
+    if (!owned.length) return res.status(404).json({ error: 'Medicine not found' });
+
+    if (status === null) {
+      await pool.execute(
+        'DELETE FROM dose_logs WHERE user_email = ? AND medicine_id = ? AND dose_date = ? AND slot = ?',
+        [req.user.email, medicineId, date, slot]
+      );
+    } else {
+      await pool.execute(
+        `INSERT INTO dose_logs (user_email, medicine_id, dose_date, slot, status)
+         VALUES (?, ?, ?, ?, ?)
+         ON DUPLICATE KEY UPDATE status = VALUES(status), logged_at = CURRENT_TIMESTAMP`,
+        [req.user.email, medicineId, date, slot, status]
+      );
+    }
+    res.json({ message: 'Saved' });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Database error' });
