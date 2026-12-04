@@ -906,10 +906,56 @@ const PLACE_TYPES = {
   food: '["amenity"~"^(restaurant|cafe|fast_food|food_court)$"]',
   grocery: '["shop"~"^(supermarket|convenience|greengrocer|grocery)$"]',
 };
+// The public Overpass servers are volunteer-run and are often at capacity or
+// down, and a broken mirror can answer 200 with an HTML error page. So: several
+// hosts tried in turn, each with its own time limit, the reply accepted only
+// if it parses as the expected JSON, and good answers remembered for a while.
 const OVERPASS_HOSTS = [
-  'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
+  { url: 'https://overpass-api.de/api/interpreter', timeout: 12000, retryBusy: true },
+  { url: 'https://overpass.kumi.systems/api/interpreter', timeout: 10000 },
+  { url: 'https://overpass.private.coffee/api/interpreter', timeout: 10000 },
+  { url: 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', timeout: 25000 },
 ];
+
+async function overpassOnce(host, query) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), host.timeout);
+  try {
+    const response = await fetch(host.url, {
+      method: 'POST',
+      signal: controller.signal,
+      headers: {
+        'Content-Type': 'application/x-www-form-urlencoded',
+        'User-Agent': 'prescription-reminder-app/1.0',
+      },
+      body: 'data=' + encodeURIComponent(query),
+    });
+    if (!response.ok) return { busy: [429, 502, 503, 504].includes(response.status) };
+    const payload = await response.json();
+    return Array.isArray(payload?.elements) ? { payload } : {};
+  } catch {
+    return {};
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function overpass(query) {
+  for (const host of OVERPASS_HOSTS) {
+    let result = await overpassOnce(host, query);
+    if (!result.payload && result.busy && host.retryBusy) {
+      await new Promise(resolve => setTimeout(resolve, 2000));
+      result = await overpassOnce(host, query);
+    }
+    if (result.payload) return result.payload;
+  }
+  return null;
+}
+
+// Places do not move: an answer is reused for 30 minutes for anyone asking
+// about the same ~100 m square. Keys hold a rounded position, never a user.
+const nearbyCache = new Map();
+const NEARBY_TTL_MS = 30 * 60 * 1000;
 
 function metresBetween(lat1, lon1, lat2, lon2) {
   const rad = d => (d * Math.PI) / 180;
@@ -933,31 +979,17 @@ app.get('/nearby', authenticateToken, async (req, res) => {
   // never stored or written to the log.
   const query = `[out:json][timeout:20];nwr(around:${radius},${lat},${lon})${filter};out center tags 80;`;
 
-  let payload = null;
-  for (const host of OVERPASS_HOSTS) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 22000);
-    try {
-      const response = await fetch(host, {
-        method: 'POST',
-        signal: controller.signal,
-        headers: {
-          'Content-Type': 'application/x-www-form-urlencoded',
-          'User-Agent': 'prescription-reminder-app/1.0',
-        },
-        body: 'data=' + encodeURIComponent(query),
-      });
-      if (response.ok) {
-        payload = await response.json();
-        break;
-      }
-    } catch {
-      // Try the next mirror.
-    } finally {
-      clearTimeout(timer);
+  const cacheKey = `${req.query.type}|${radius}|${lat.toFixed(3)}|${lon.toFixed(3)}`;
+  const cached = nearbyCache.get(cacheKey);
+  let payload = cached && Date.now() - cached.at < NEARBY_TTL_MS ? cached.payload : null;
+  if (!payload) {
+    payload = await overpass(query);
+    if (payload) {
+      if (nearbyCache.size > 500) nearbyCache.clear();
+      nearbyCache.set(cacheKey, { at: Date.now(), payload });
     }
   }
-  if (!payload) return res.status(502).json({ error: 'The map service is not answering. Try again shortly.' });
+  if (!payload) return res.status(502).json({ error: 'The free map service is busy right now. Try again in a minute.' });
 
   const places = (payload.elements || [])
     .map(el => {
