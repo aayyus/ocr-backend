@@ -291,6 +291,53 @@ async function generate(input, prompt, json) {
   return { ok: false, reason: `Gemini: ${reasons.join('; ')}` };
 }
 
+/**
+ * A text-only conversation turn. `system` sets the rules, `turns` is the
+ * conversation so far ending with the user's message. Same model order and
+ * retry behaviour as the image readers.
+ */
+async function converse(system, turns) {
+  if (!isAvailable()) return { ok: false, reason: 'GEMINI_API_KEY not configured' };
+  const reasons = [];
+  for (const model of MODELS) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+      let status = 0;
+      try {
+        const response = await fetch(endpoint(model), {
+          method: 'POST',
+          signal: controller.signal,
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: system }] },
+            contents: turns.map(t => ({ role: t.role === 'assistant' ? 'model' : 'user', parts: [{ text: t.text }] })),
+            generationConfig: { temperature: 0.2, maxOutputTokens: 500 },
+          }),
+        });
+        status = response.status;
+        const payload = await response.json().catch(() => null);
+        if (response.ok) {
+          const candidate = payload?.candidates?.[0];
+          const text = (candidate?.content?.parts || []).map(p => p.text || '').join('').trim();
+          if (text) return { ok: true, text, model };
+          reasons.push(`${model} returned no text (${candidate?.finishReason || payload?.promptFeedback?.blockReason || 'empty'})`);
+          break;
+        }
+        reasons.push(`${model} ${status}: ${String(payload?.error?.message || response.statusText).slice(0, 160)}`);
+      } catch (err) {
+        reasons.push(err.name === 'AbortError' ? `${model} timed out` : `${model} request failed: ${err.message}`);
+      } finally {
+        clearTimeout(timer);
+      }
+      // Only "overloaded" is worth a second try on the same model.
+      if (status !== 503) break;
+      await new Promise(resolve => setTimeout(resolve, RETRY_WAIT_MS));
+    }
+  }
+  return { ok: false, reason: `Gemini: ${reasons.join('; ')}` };
+}
+
 const str = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
 
 /**
@@ -502,6 +549,6 @@ async function transcribe(input) {
 }
 
 module.exports = {
-  read, readLabel, readDiet, readMeal, readLab, transcribe, isAvailable,
+  read, readLabel, readDiet, readMeal, readLab, transcribe, converse, isAvailable,
   parsePrescription, parseLabel, parseDiet, parseMeal, parseLab, MODEL, MODELS,
 };

@@ -110,6 +110,7 @@ that means setting the service runtime to **Docker**.
 | GET / POST | `/food-logs` | JWT | What was eaten on `?date=`; add an entry with its nutrients |
 | DELETE | `/food-logs/:id` | JWT | Remove an intake entry |
 | POST | `/food/scan-meal` | JWT | Estimate the foods and nutrition on a plate from a photo (needs `GEMINI_API_KEY`) |
+| POST | `/assistant` | JWT | Chat that answers from a snapshot of the user's own records sent by the app; refuses medical advice (needs `GEMINI_API_KEY`) |
 | DELETE | `/account` | JWT | Delete the user and all their data |
 | GET / POST | `/profiles` | JWT | People whose medicines this account manages; `DELETE /profiles/:id` removes one with their medicines |
 | GET / POST | `/share-links` | JWT | Read-only links (1, 7 or 30 days); `DELETE /share-links/:token` revokes |
