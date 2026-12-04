@@ -90,7 +90,7 @@ that means setting the service runtime to **Docker**.
 |---|---|---|---|
 | GET | `/health` | — | Liveness; also used to warm a sleeping instance |
 | POST | `/register` | — | Create an account |
-| POST | `/login` | — | Returns a JWT (2h) |
+| POST | `/login` | — | Returns a JWT (90 days, so the app stays signed in) |
 | GET | `/profile` | JWT | Current user |
 | POST | `/upload` | JWT | Read a prescription image |
 | GET | `/saved-medicines` | JWT | List saved medicines |
@@ -99,6 +99,12 @@ that means setting the service runtime to **Docker**.
 | DELETE | `/delete-medicine/:id` | JWT | Remove one medicine and its dose history |
 | GET | `/dose-logs?from=YYYY-MM-DD` | JWT | Doses marked taken or skipped (default: last 30 days) |
 | POST | `/dose-logs` | JWT | Mark one dose `taken` / `skipped`, or `null` to undo |
+| POST | `/food/scan-label` | JWT | Read a food pack photo: expiry date, nutrition, ingredients, allergens |
+| POST | `/food/scan-diet` | JWT | Read a diet chart photo into meals with times |
+| GET | `/food/barcode/:code` | JWT | Look a product up in Open Food Facts |
+| GET / POST | `/food-items` | JWT | List / add pantry items |
+| PUT / DELETE | `/food-items/:id` | JWT | Edit (name, expiry) / remove a pantry item |
+| GET / PUT | `/meals` | JWT | Read / replace the meal plan |
 
 Medicines carry an optional `duration` ("8 Days") and `start_date`, which the
 app turns into a course with an end. On startup the service adds those two
@@ -106,6 +112,23 @@ nullable columns and the `dose_logs` table if they are missing (see
 `ensureSchema` in `index.js`). The migration only adds; if the database user
 cannot alter tables the service still runs, without courses or dose history —
 `/health` reports which under `features`.
+
+## Food
+
+`food.js` holds the parsers (dates, nutrition table, ingredients, allergens,
+diet chart); they take text and are unit-testable without OCR. The two scan
+routes read the image with the same Google Vision -> Tesseract ladder as
+prescriptions (`readText` in `index.js`). The `food_items` and `meals` tables
+are created at startup like the other additions; `/health` reports
+`features.food`.
+
+Allergen detection only reports words present in the label text. It cannot
+know about unlisted traces, and the app says so next to every result.
+
+Medicine-and-food guidance is limited to what the prescription itself says
+("After Food", "Empty Stomach"), which `predictor.py` keeps with the dosage.
+General drug-food interaction advice would need a licensed interaction
+database and is deliberately not improvised.
 
 ## Retraining the NER model
 

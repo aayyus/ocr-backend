@@ -5,7 +5,7 @@ CREATE TABLE users (
     email VARCHAR(255) NOT NULL UNIQUE,
     password VARCHAR(255) NOT NULL,
     name VARCHAR(255) NOT NULL,
-    PRIMARY KEY (id)
+    PRIMARY KEY (id)
 );
 
 
@@ -15,7 +15,7 @@ CREATE TABLE medicines (
     name VARCHAR(255) DEFAULT NULL,
     dosage VARCHAR(255) DEFAULT NULL,
     notification_id VARCHAR(255) DEFAULT NULL,
-    PRIMARY KEY (id)
+    PRIMARY KEY (id)
 );
 
 -- Added later. index.js applies these itself at startup (ensureSchema), so

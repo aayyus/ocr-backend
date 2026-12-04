@@ -93,6 +93,23 @@ DOSAGE_RE = re.compile(
 )
 DURATION_RE = re.compile(r"\b\d+\s*(?:Days?|Weeks?|Months?)\b", re.IGNORECASE)
 
+# When to take it relative to food, as the prescriber wrote it. The app only
+# repeats what the prescription says; it does not add food advice of its own.
+FOOD_RE = re.compile(
+    r"\b(?:(after|before|with)\s+(?:food|meals?|breakfast|lunch|dinner)|(empty\s+stomach))\b",
+    re.IGNORECASE,
+)
+
+
+def food_instruction(entry):
+    match = FOOD_RE.search(entry)
+    if not match:
+        return ""
+    if match.group(2):
+        return "Empty Stomach"
+    return f"{match.group(1).capitalize()} Food"
+
+
 # Entries are numbered "1)", "2)" ... in this prescription format.
 ENTRY_SPLIT_RE = re.compile(r"(?=\b\d+\)\s*)")
 
@@ -222,6 +239,12 @@ def extract(text, nlp):
         name = clean_name(name)
         if not is_plausible(name, dosage, duration):
             continue
+
+        # Keep the food instruction with the dosage, where the app shows it
+        # beside each dose. Skipped when the dosage span already includes it.
+        food = food_instruction(entry)
+        if food and dosage and not FOOD_RE.search(dosage):
+            dosage = f"{dosage} ({food})"
 
         results.append({
             "name": name,

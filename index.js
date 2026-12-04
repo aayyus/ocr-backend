@@ -15,6 +15,7 @@ const cors = require('cors');
 const ocr = require('./ocr');
 const vision = require('./vision');
 const googleVision = require('./googleVision');
+const food = require('./food');
 
 const app = express();
 const port = process.env.PORT || 3000;
@@ -42,7 +43,7 @@ const dbConfig = {
 // columns, so each feature checks its flag and degrades instead of failing a
 // query if the migration below could not run (for example, a database user
 // without ALTER rights).
-const schema = { courseColumns: false, doseLogs: false };
+const schema = { courseColumns: false, doseLogs: false, food: false };
 
 // Additive, idempotent migration: nullable columns and a new table only.
 // Nothing existing is altered or dropped, so older deployments of this service
@@ -79,6 +80,34 @@ async function ensureSchema() {
   } catch (err) {
     console.warn('Dose log table unavailable (history will stay on the device):', err.message);
   }
+
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS food_items (
+        id INT NOT NULL AUTO_INCREMENT,
+        user_email VARCHAR(255) NOT NULL,
+        name VARCHAR(255) NOT NULL,
+        expiry_date DATE NULL,
+        barcode VARCHAR(14) NULL,
+        details TEXT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        KEY by_user (user_email)
+      )`);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS meals (
+        id INT NOT NULL AUTO_INCREMENT,
+        user_email VARCHAR(255) NOT NULL,
+        name VARCHAR(64) NOT NULL,
+        time CHAR(5) NOT NULL,
+        description VARCHAR(500) NOT NULL DEFAULT '',
+        PRIMARY KEY (id),
+        KEY by_user (user_email)
+      )`);
+    schema.food = true;
+  } catch (err) {
+    console.warn('Food tables unavailable (pantry and meal plan disabled):', err.message);
+  }
 }
 
 // Create MySQL connection pool
@@ -108,6 +137,11 @@ const upload = multer({
 });
 
 // Middleware to authenticate JWT token
+// How long a sign-in lasts. It was two hours, which on a reminder app meant
+// typing a password most times the app was opened. The phone already holds the
+// medicine list, so a short session protected little and cost a lot.
+const TOKEN_LIFETIME = '90d';
+
 function authenticateToken(req, res, next) {
   const auth = req.headers['authorization'];
   if (!auth) return res.sendStatus(401);
@@ -143,7 +177,7 @@ app.get('/health', (_req, res) => {
       : process.env.GOOGLE_SERVICE_ACCOUNT_JSON
         ? 'service-account'
         : 'none',
-    features: { courses: schema.courseColumns, doseLogs: schema.doseLogs },
+    features: { courses: schema.courseColumns, doseLogs: schema.doseLogs, food: schema.food },
   });
 });
 
@@ -188,7 +222,7 @@ app.post('/login', async (req, res) => {
       return res.status(401).json({ error: 'Invalid credentials' });
     }
 
-    const token = jwt.sign({ email: user.email, name: user.name }, SECRET_KEY, { expiresIn: '2h' });
+    const token = jwt.sign({ email: user.email, name: user.name }, SECRET_KEY, { expiresIn: TOKEN_LIFETIME });
     res.json({ token, user: { email: user.email, name: user.name } });
   } catch (err) {
     console.error(err);
@@ -264,6 +298,38 @@ function runExtractor(text) {
   });
 }
 
+/**
+ * Read the text off an image with the best reader available. Google Vision
+ * reads handwriting and costs no local CPU; Tesseract is the offline floor.
+ *
+ * When a configured reader fails we fall back silently, which is right for
+ * users but leaves an operator unable to tell a missing credential from a
+ * rejected one, so the reason is returned for the response's meta. Reader
+ * failure reasons never contain credentials.
+ */
+async function readText(buffer) {
+  let fallbackReason;
+
+  if (googleVision.isAvailable()) {
+    const gv = await googleVision.recognize(buffer);
+    if (gv.ok) {
+      return { text: gv.text, confidence: gv.confidence, source: 'google-vision' };
+    }
+    fallbackReason = gv.reason;
+    console.warn('Google Vision unavailable, falling back to Tesseract:', gv.reason);
+  }
+
+  const local = await ocr.recognize(buffer);
+  return {
+    text: local.text,
+    confidence: local.confidence,
+    psm: local.psm,
+    preprocessed: local.preprocessed,
+    source: 'tesseract',
+    fallbackReason,
+  };
+}
+
 // Upload image, recognise text, then extract medicines
 app.post('/upload', authenticateToken, (req, res) => {
   upload.single('image')(req, res, async err => {
@@ -324,42 +390,9 @@ app.post('/upload', authenticateToken, (req, res) => {
     }
 
     try {
-      // Text source, best available first. Google Vision reads handwriting and
-      // costs no local CPU; Tesseract is the offline floor. Either way the
-      // text goes through the same extractor.
-      let text;
-      let source;
-      let confidence;
-      let psm;
-      let preprocessed;
-
-      // When a configured reader fails we fall back silently, which is right
-      // for users but leaves an operator unable to tell a missing credential
-      // from a rejected one. The reason is carried through to the response so
-      // it is visible without trawling deploy logs. The endpoint requires a
-      // JWT, and reader failure reasons never contain credentials.
-      let fallbackReason;
-
-      if (googleVision.isAvailable()) {
-        const gv = await googleVision.recognize(req.file.buffer);
-        if (gv.ok) {
-          text = gv.text;
-          confidence = gv.confidence;
-          source = 'google-vision';
-        } else {
-          fallbackReason = gv.reason;
-          console.warn('Google Vision unavailable, falling back to Tesseract:', gv.reason);
-        }
-      }
-
-      if (text === undefined) {
-        const local = await ocr.recognize(req.file.buffer);
-        text = local.text;
-        confidence = local.confidence;
-        psm = local.psm;
-        preprocessed = local.preprocessed;
-        source = 'tesseract';
-      }
+      // Text source, best available first; the same reader the food routes use.
+      const { text, source, confidence, psm, preprocessed, fallbackReason } =
+        await readText(req.file.buffer);
 
       const extraction = await runExtractor(text);
 
@@ -644,6 +677,282 @@ app.post('/dose-logs', authenticateToken, async (req, res) => {
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// --- Food: label scans, barcode lookup, pantry and meal plan ---------------
+
+/**
+ * Receive one uploaded image and check it really is one. Sends the error
+ * response itself and resolves null when the upload is unusable.
+ */
+function receiveImage(req, res) {
+  return new Promise(resolve => {
+    upload.single('image')(req, res, async err => {
+      if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
+        res.status(413).json({ error: 'File too large. Max size is 10MB.' });
+        return resolve(null);
+      }
+      if (err) {
+        res.status(500).json({ error: 'Upload failed' });
+        return resolve(null);
+      }
+      if (!req.file || !req.file.buffer || !req.file.buffer.length) {
+        res.status(400).json({ error: 'No file uploaded' });
+        return resolve(null);
+      }
+      try {
+        const meta = await sharp(req.file.buffer, { failOn: 'none' }).metadata();
+        if (!meta.width || !meta.height) throw new Error('no dimensions');
+      } catch {
+        res.status(400).json({ error: 'Uploaded file is not a readable image' });
+        return resolve(null);
+      }
+      resolve(req.file.buffer);
+    });
+  });
+}
+
+// Read a food package: expiry date, nutrition table, ingredients, allergens
+app.post('/food/scan-label', authenticateToken, async (req, res) => {
+  const buffer = await receiveImage(req, res);
+  if (!buffer) return;
+
+  try {
+    const read = await readText(buffer);
+    const ingredients = food.parseIngredients(read.text);
+    res.json({
+      text: read.text,
+      dates: food.parseDates(read.text),
+      nutrition: food.parseNutrition(read.text),
+      ingredients,
+      // Allergens are looked for in the whole label, not only the ingredient
+      // list: "Contains: milk, soy" is often printed separately.
+      allergens: food.detectAllergens(read.text),
+      meta: { reader: read.source, fallbackReason: read.fallbackReason, confidence: read.confidence },
+    });
+  } catch (err) {
+    console.error('Label read failed:', err);
+    res.status(500).json({ error: 'Could not read the image. Try a clearer photo.' });
+  }
+});
+
+// Read a diet chart into meals with times
+app.post('/food/scan-diet', authenticateToken, async (req, res) => {
+  const buffer = await receiveImage(req, res);
+  if (!buffer) return;
+
+  try {
+    const read = await readText(buffer);
+    res.json({
+      text: read.text,
+      meals: food.parseDietPlan(read.text),
+      meta: { reader: read.source, fallbackReason: read.fallbackReason, confidence: read.confidence },
+    });
+  } catch (err) {
+    console.error('Diet chart read failed:', err);
+    res.status(500).json({ error: 'Could not read the image. Try a clearer photo.' });
+  }
+});
+
+// Look a packaged product up by barcode in Open Food Facts, a free and openly
+// licensed product database. Proxied here so the app talks to one host and
+// gets one normalised shape.
+app.get('/food/barcode/:code', authenticateToken, async (req, res) => {
+  const code = String(req.params.code).replace(/\D/g, '');
+  if (code.length < 8 || code.length > 14) {
+    return res.status(400).json({ error: 'That is not a valid barcode' });
+  }
+
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const fields = 'product_name,brands,quantity,ingredients_text,allergens_tags,nutriments,nutriscore_grade,nova_group';
+    const response = await fetch(
+      `https://world.openfoodfacts.org/api/v2/product/${code}.json?fields=${fields}`,
+      { signal: controller.signal, headers: { 'User-Agent': 'prescription-reminder-app/1.0' } }
+    );
+    const payload = await response.json().catch(() => null);
+
+    if (!payload || payload.status !== 1 || !payload.product) {
+      return res.status(404).json({ error: 'This product is not in the database yet' });
+    }
+
+    const p = payload.product;
+    const n = p.nutriments || {};
+    const num = v => (typeof v === 'number' && Number.isFinite(v) ? v : undefined);
+    const ingredients = p.ingredients_text || '';
+    // Merge the database's declared allergens with ones spotted in the
+    // ingredient text; either alone misses some products.
+    const declared = (p.allergens_tags || []).map(t => String(t).replace(/^[a-z]{2}:/, '').replace(/-/g, ' '));
+    const allergens = [...new Set([...declared.map(a => (a === 'nuts' ? 'tree nuts' : a === 'soybeans' ? 'soy' : a === 'eggs' ? 'egg' : a === 'peanuts' ? 'peanut' : a)), ...food.detectAllergens(ingredients)])];
+
+    res.json({
+      barcode: code,
+      name: [p.brands && String(p.brands).split(',')[0].trim(), p.product_name].filter(Boolean).join(' ') || 'Unnamed product',
+      quantity: p.quantity || '',
+      ingredients,
+      allergens,
+      nutrition: {
+        energyKcal: num(n['energy-kcal_100g']),
+        protein: num(n.proteins_100g),
+        carbohydrate: num(n.carbohydrates_100g),
+        sugar: num(n.sugars_100g),
+        fat: num(n.fat_100g),
+        saturatedFat: num(n['saturated-fat_100g']),
+        fibre: num(n.fiber_100g),
+        sodiumMg: num(n.sodium_100g) !== undefined ? Math.round(n.sodium_100g * 1000) : undefined,
+      },
+      nutriScore: p.nutriscore_grade && /^[a-e]$/.test(p.nutriscore_grade) ? p.nutriscore_grade : undefined,
+      novaGroup: num(p.nova_group),
+      source: 'Open Food Facts',
+    });
+  } catch (err) {
+    const timedOut = err.name === 'AbortError';
+    res.status(502).json({
+      error: timedOut ? 'The product database took too long to answer' : 'Could not reach the product database',
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+});
+
+const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+// Pantry: packaged food the user is tracking, mainly for its expiry date
+app.get('/food-items', authenticateToken, async (req, res) => {
+  if (!schema.food) return res.json([]);
+  try {
+    const [rows] = await pool.execute(
+      `SELECT id, name, expiry_date, barcode, details FROM food_items
+        WHERE user_email = ? ORDER BY expiry_date IS NULL, expiry_date, id`,
+      [req.user.email]
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+function foodItemFields(body) {
+  const name = typeof body.name === 'string' ? body.name.trim().slice(0, 255) : '';
+  const expiry = ISO_DATE.test(body.expiryDate || '') ? body.expiryDate : null;
+  const barcode = body.barcode ? String(body.barcode).replace(/\D/g, '').slice(0, 14) || null : null;
+  // Nutrition, ingredients and allergens as scanned. Stored as given: it is a
+  // record of what the label said, not something the server computes with.
+  let details = null;
+  if (body.details && typeof body.details === 'object') {
+    const json = JSON.stringify(body.details);
+    if (json.length <= 20000) details = json;
+  }
+  return { name, expiry, barcode, details };
+}
+
+app.post('/food-items', authenticateToken, async (req, res) => {
+  if (!schema.food) return res.status(503).json({ error: 'Food tracking is not available on this server' });
+  const f = foodItemFields(req.body);
+  if (!f.name) return res.status(400).json({ error: 'A name is required' });
+
+  try {
+    const [result] = await pool.execute(
+      'INSERT INTO food_items (user_email, name, expiry_date, barcode, details) VALUES (?, ?, ?, ?, ?)',
+      [req.user.email, f.name, f.expiry, f.barcode, f.details]
+    );
+    res.json({ id: result.insertId, name: f.name, expiry_date: f.expiry, barcode: f.barcode, details: f.details });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+app.put('/food-items/:id', authenticateToken, async (req, res) => {
+  if (!schema.food) return res.status(503).json({ error: 'Food tracking is not available on this server' });
+  const f = foodItemFields(req.body);
+  if (!f.name) return res.status(400).json({ error: 'A name is required' });
+
+  try {
+    const [result] = await pool.execute(
+      'UPDATE food_items SET name = ?, expiry_date = ? WHERE id = ? AND user_email = ?',
+      [f.name, f.expiry, req.params.id, req.user.email]
+    );
+    if (!result.affectedRows) return res.status(404).json({ error: 'Item not found' });
+    res.json({ message: 'Saved' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+app.delete('/food-items/:id', authenticateToken, async (req, res) => {
+  if (!schema.food) return res.status(503).json({ error: 'Food tracking is not available on this server' });
+  try {
+    const [result] = await pool.execute(
+      'DELETE FROM food_items WHERE id = ? AND user_email = ?',
+      [req.params.id, req.user.email]
+    );
+    if (!result.affectedRows) return res.status(404).json({ error: 'Item not found' });
+    res.json({ message: 'Deleted' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// Meal plan: named meals at a time of day, reminded daily
+app.get('/meals', authenticateToken, async (req, res) => {
+  if (!schema.food) return res.json([]);
+  try {
+    const [rows] = await pool.execute(
+      'SELECT id, name, time, description FROM meals WHERE user_email = ? ORDER BY time, id',
+      [req.user.email]
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// Replace the whole plan in one call. A scanned diet chart is a complete
+// plan, so saving one swaps the old plan out rather than merging into it.
+app.put('/meals', authenticateToken, async (req, res) => {
+  if (!schema.food) return res.status(503).json({ error: 'Meal plans are not available on this server' });
+  if (!Array.isArray(req.body.meals) || req.body.meals.length > 20) {
+    return res.status(400).json({ error: 'meals must be a list of at most 20' });
+  }
+
+  const meals = [];
+  for (const m of req.body.meals) {
+    const name = typeof m?.name === 'string' ? m.name.trim().slice(0, 64) : '';
+    if (!name || !HHMM.test(m.time || '')) {
+      return res.status(400).json({ error: 'Each meal needs a name and a time like 08:30' });
+    }
+    meals.push([name, m.time, typeof m.description === 'string' ? m.description.trim().slice(0, 500) : '']);
+  }
+
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    await conn.execute('DELETE FROM meals WHERE user_email = ?', [req.user.email]);
+    for (const [name, time, description] of meals) {
+      await conn.execute(
+        'INSERT INTO meals (user_email, name, time, description) VALUES (?, ?, ?, ?)',
+        [req.user.email, name, time, description]
+      );
+    }
+    await conn.commit();
+    const [rows] = await conn.execute(
+      'SELECT id, name, time, description FROM meals WHERE user_email = ? ORDER BY time, id',
+      [req.user.email]
+    );
+    res.json(rows);
+  } catch (err) {
+    await conn.rollback();
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  } finally {
+    conn.release();
   }
 });
 
