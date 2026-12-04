@@ -18,14 +18,22 @@
 
 const sharp = require('sharp');
 
-// The "-latest" alias follows Google's current Flash model, so the service
-// keeps working as individual model versions are retired. Pin a specific
-// version with GEMINI_MODEL if reproducible behaviour matters more.
-const MODEL = process.env.GEMINI_MODEL || 'gemini-flash-latest';
-const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+// Models to try, in order. Flash-Lite goes first: it answers in a few seconds
+// and is rarely overloaded, where the full Flash model on the free tier was
+// measured timing out or returning 503 on four requests out of five. Flash
+// stays as the second choice for when Lite is the one having a bad moment.
+// GEMINI_MODEL overrides the list (comma-separated).
+const MODELS = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite,gemini-flash-latest')
+  .split(',').map(m => m.trim()).filter(Boolean);
+const MODEL = MODELS[0];
+const endpoint = model =>
+  `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
 const MAX_EDGE = 2000;
-const TIMEOUT_MS = 60000;
+// Per attempt. The app waits 150s for a scan in total, which has to cover
+// every attempt here plus the Tesseract fallback after them.
+const TIMEOUT_MS = 25000;
+const RETRY_WAIT_MS = 1500;
 
 const PRESCRIPTION_PROMPT = `You read prescriptions and return the medicines on them.
 
@@ -78,21 +86,12 @@ async function prepare(input) {
     .toBuffer();
 }
 
-/** One generateContent call. Resolves {ok, text} or {ok:false, reason}. */
-async function generate(input, prompt, json) {
-  if (!isAvailable()) return { ok: false, reason: 'GEMINI_API_KEY not configured' };
-
-  let jpeg;
-  try {
-    jpeg = await prepare(input);
-  } catch (err) {
-    return { ok: false, reason: `image preparation failed: ${err.message}` };
-  }
-
+/** One generateContent call to one model. */
+async function callModel(model, jpeg, prompt, json) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {
-    const response = await fetch(ENDPOINT, {
+    const response = await fetch(endpoint(model), {
       method: 'POST',
       signal: controller.signal,
       // The key travels in a header, never in the URL, so it cannot end up in
@@ -118,24 +117,61 @@ async function generate(input, prompt, json) {
       // Google's error message says what is wrong (bad key, quota, model
       // retired) and never echoes the key back.
       const message = payload?.error?.message || response.statusText;
-      return { ok: false, reason: `Gemini ${response.status}: ${String(message).slice(0, 300)}` };
+      return {
+        ok: false,
+        status: response.status,
+        reason: `${model} ${response.status}: ${String(message).slice(0, 200)}`,
+      };
     }
 
     const candidate = payload?.candidates?.[0];
     const text = (candidate?.content?.parts || []).map(p => p.text || '').join('');
     if (!text.trim()) {
       const why = candidate?.finishReason || payload?.promptFeedback?.blockReason || 'empty response';
-      return { ok: false, reason: `Gemini returned no text (${why})` };
+      return { ok: false, reason: `${model} returned no text (${why})` };
     }
-    return { ok: true, text };
+    return { ok: true, text, model };
   } catch (err) {
     return {
       ok: false,
-      reason: err.name === 'AbortError' ? 'Gemini timed out' : `Gemini request failed: ${err.message}`,
+      status: err.name === 'AbortError' ? 408 : 0,
+      reason: err.name === 'AbortError' ? `${model} timed out` : `${model} request failed: ${err.message}`,
     };
   } finally {
     clearTimeout(timer);
   }
+}
+
+/**
+ * Ask each model in turn until one answers. Resolves {ok, text, model} or
+ * {ok:false, reason} listing what every attempt said.
+ */
+async function generate(input, prompt, json) {
+  if (!isAvailable()) return { ok: false, reason: 'GEMINI_API_KEY not configured' };
+
+  let jpeg;
+  try {
+    jpeg = await prepare(input);
+  } catch (err) {
+    return { ok: false, reason: `image preparation failed: ${err.message}` };
+  }
+
+  const reasons = [];
+  for (const model of MODELS) {
+    let result = await callModel(model, jpeg, prompt, json);
+    // "Overloaded" usually clears within a second or two, so it earns one
+    // more try on the same model before moving on.
+    if (!result.ok && result.status === 503) {
+      reasons.push(result.reason);
+      await new Promise(resolve => setTimeout(resolve, RETRY_WAIT_MS));
+      result = await callModel(model, jpeg, prompt, json);
+    }
+    if (result.ok) return result;
+    reasons.push(result.reason);
+    // A rejected key or a blocked request will not improve on another model.
+    if ([400, 401, 403].includes(result.status)) break;
+  }
+  return { ok: false, reason: `Gemini: ${reasons.join('; ')}` };
 }
 
 const str = v => (typeof v === 'string' ? v.trim() : '');
@@ -172,7 +208,7 @@ async function read(input) {
   const result = await generate(input, PRESCRIPTION_PROMPT, true);
   if (!result.ok) return result;
   try {
-    return { ok: true, data: parsePrescription(result.text), model: MODEL };
+    return { ok: true, data: parsePrescription(result.text), model: result.model };
   } catch (err) {
     return { ok: false, reason: `Gemini reply was not usable JSON: ${err.message}` };
   }
@@ -185,4 +221,4 @@ async function transcribe(input) {
   return { ok: true, text: result.text.trim() };
 }
 
-module.exports = { read, transcribe, isAvailable, parsePrescription, MODEL };
+module.exports = { read, transcribe, isAvailable, parsePrescription, MODEL, MODELS };
