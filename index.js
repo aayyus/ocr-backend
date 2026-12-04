@@ -14,6 +14,7 @@ const cors = require('cors');
 
 const ocr = require('./ocr');
 const vision = require('./vision');
+const gemini = require('./gemini');
 const googleVision = require('./googleVision');
 const food = require('./food');
 
@@ -167,6 +168,7 @@ app.get('/health', (_req, res) => {
     uptime: process.uptime(),
     readers: {
       claudeVision: vision.isAvailable(),
+      gemini: gemini.isAvailable(),
       googleVision: googleVision.isAvailable(),
       tesseract: true, // bundled, always available
     },
@@ -310,12 +312,19 @@ function runExtractor(text) {
 async function readText(buffer) {
   let fallbackReason;
 
+  if (gemini.isAvailable()) {
+    const g = await gemini.transcribe(buffer);
+    if (g.ok) return { text: g.text, source: 'gemini' };
+    fallbackReason = g.reason;
+    console.warn('Gemini unavailable, falling back:', g.reason);
+  }
+
   if (googleVision.isAvailable()) {
     const gv = await googleVision.recognize(buffer);
     if (gv.ok) {
       return { text: gv.text, confidence: gv.confidence, source: 'google-vision' };
     }
-    fallbackReason = gv.reason;
+    fallbackReason = [fallbackReason, gv.reason].filter(Boolean).join(' | ');
     console.warn('Google Vision unavailable, falling back to Tesseract:', gv.reason);
   }
 
@@ -355,9 +364,12 @@ app.post('/upload', authenticateToken, (req, res) => {
 
     // Preferred path: a vision model reads the image directly. It handles
     // handwriting, which Tesseract cannot do at all, and returns structured
-    // medicines without a separate OCR-text step.
-    if (vision.isAvailable()) {
-      const result = await vision.read(req.file.buffer);
+    // medicines without a separate OCR-text step. Tried best first; a reader
+    // that fails hands over to the next instead of failing the request.
+    const modelFailures = [];
+    for (const [name, reader] of [['vision', vision], ['gemini', gemini]]) {
+      if (!reader.isAvailable()) continue;
+      const result = await reader.read(req.file.buffer);
 
       if (result.ok && result.data.isPrescription) {
         return res.json({
@@ -370,11 +382,12 @@ app.post('/upload', authenticateToken, (req, res) => {
             confidence: m.confidence,
           })),
           meta: {
-            reader: 'vision',
+            reader: name,
             model: result.model,
             handwritten: result.data.handwritten,
             legibilityNote: result.data.legibilityNote,
             usage: result.usage,
+            fallbackReason: modelFailures.join(' | ') || undefined,
           },
         });
       }
@@ -385,8 +398,8 @@ app.post('/upload', authenticateToken, (req, res) => {
         });
       }
 
-      // Fall through to a text-based reader rather than failing the request.
-      console.warn('Vision reader unavailable, falling back:', result.reason);
+      modelFailures.push(result.reason);
+      console.warn(`${name} reader unavailable, falling back:`, result.reason);
     }
 
     try {

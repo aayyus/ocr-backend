@@ -69,6 +69,8 @@ downscaling cancels it.
 | `SECRET_KEY` | yes | JWT signing key. Service exits if unset. |
 | `DB_HOST` / `DB_USER` / `DB_PASSWORD` / `DB_NAME` | yes | MySQL connection |
 | `ANTHROPIC_API_KEY` | no | Enables reader 1 (best quality, handwriting). |
+| `GEMINI_API_KEY` | no | Free key from aistudio.google.com/apikey. Reads handwriting; tried after Claude and before Google Vision, and also reads food labels and diet charts. On the free tier Google may use submitted images to improve its products. |
+| `GEMINI_MODEL` | no | Defaults to `gemini-flash-latest`. |
 | `GOOGLE_VISION_API_KEY` | no | Enables reader 2. Restrict the key to the Cloud Vision API. |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | no | Alternative to the above: the whole service-account key file as one value. Needed when an org policy blocks API key creation. |
 | `OCR_MULTI_PASS` | no | `1` runs a second Tesseract segmentation pass: ~1 more token found, roughly double the time. |
