@@ -771,6 +771,7 @@ app.post('/food/scan-label', authenticateToken, async (req, res) => {
           expiry: d.expiry,
           manufactured: d.manufactured,
           source: d.expiry ? (d.expiryCalculated ? 'calculated' : 'printed') : null,
+          type: d.dateType,
         },
         nutrition: d.nutrition,
         nutritionBasis: d.nutritionBasis,
@@ -803,6 +804,22 @@ app.post('/food/scan-label', authenticateToken, async (req, res) => {
     console.error('Label read failed:', err);
     res.status(500).json({ error: 'Could not read the image. Try a clearer photo.' });
   }
+});
+
+// Estimate a plate of food from a photo. Unlike a label there is nothing
+// printed to read, so this needs the vision model and has no text fallback.
+app.post('/food/scan-meal', authenticateToken, async (req, res) => {
+  const buffer = await receiveImage(req, res);
+  if (!buffer) return;
+  if (!gemini.isAvailable()) {
+    return res.status(503).json({ error: 'Meal photo estimates are not set up on this server' });
+  }
+  const result = await gemini.readMeal(buffer);
+  if (!result.ok) {
+    console.warn('Meal estimate failed:', result.reason);
+    return res.status(502).json({ error: 'Could not estimate that photo right now. Try again, or type it in.' });
+  }
+  res.json({ items: result.items, meta: { reader: 'gemini', model: result.model } });
 });
 
 // Read a diet chart into meals with times
@@ -870,6 +887,7 @@ app.get('/food/barcode/:code', authenticateToken, async (req, res) => {
         allergens: d.allergens || [],
         nutrition: d.nutrition || {},
         nutriScore: d.nutriScore,
+        novaGroup: d.novaGroup,
         source: d.source || 'Open Food Facts',
         saved: true,
       });
@@ -932,6 +950,7 @@ app.get('/food/barcode/:code', authenticateToken, async (req, res) => {
         allergens: product.allergens,
         quantity: product.quantity || undefined,
         nutriScore: product.nutriScore,
+        novaGroup: product.novaGroup,
         source: product.source,
       },
     });
@@ -1355,6 +1374,34 @@ app.put('/meals', authenticateToken, async (req, res) => {
     await conn.rollback();
     console.error(err);
     res.status(500).json({ error: 'Database error' });
+  } finally {
+    conn.release();
+  }
+});
+
+// Delete the account and everything stored against it. Required wherever an
+// app lets people create an account, and the honest counterpart to collecting
+// health data at all.
+app.delete('/account', authenticateToken, async (req, res) => {
+  const email = req.user.email;
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    for (const table of ['dose_logs', 'food_logs', 'saved_foods', 'food_items', 'meals', 'medicines']) {
+      try {
+        await conn.execute(`DELETE FROM ${table} WHERE user_email = ?`, [email]);
+      } catch (err) {
+        // A table this deployment never created has nothing to delete.
+        if (err.code !== 'ER_NO_SUCH_TABLE') throw err;
+      }
+    }
+    await conn.execute('DELETE FROM users WHERE email = ?', [email]);
+    await conn.commit();
+    res.json({ message: 'Account deleted' });
+  } catch (err) {
+    await conn.rollback();
+    console.error('Account deletion failed:', err.message);
+    res.status(500).json({ error: 'Could not delete the account. Nothing was removed.' });
   } finally {
     conn.release();
   }

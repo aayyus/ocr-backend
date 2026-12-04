@@ -109,6 +109,8 @@ that means setting the service runtime to **Docker**.
 | GET / PUT | `/meals` | JWT | Read / replace the meal plan |
 | GET / POST | `/food-logs` | JWT | What was eaten on `?date=`; add an entry with its nutrients |
 | DELETE | `/food-logs/:id` | JWT | Remove an intake entry |
+| POST | `/food/scan-meal` | JWT | Estimate the foods and nutrition on a plate from a photo (needs `GEMINI_API_KEY`) |
+| DELETE | `/account` | JWT | Delete the user and all their data |
 | GET / POST | `/saved-foods` | JWT | The user's remembered products, most recent first. Barcode lookups add to it automatically. |
 | DELETE | `/saved-foods/:id` | JWT | Forget a saved product |
 | GET | `/nearby?lat=&lon=&type=` | JWT | Hospitals, pharmacies, food places or grocers near a point (OpenStreetMap). The position is not stored or logged. |

@@ -97,6 +97,10 @@ Rules:
   that month. If the pack gives a manufacture date and a shelf life ("best
   before 6 months from manufacture") but no expiry date, work the expiry out
   and set "expiryCalculated" true.
+- "dateType" records the pack's own wording, because the two mean different
+  things: "use by" is a safety date, "best before" is about quality. Use
+  "use_by" for "use by"; "best_before" for "best before" / "best by"; "expiry"
+  for "expiry" / "exp"; null if there is no date.
 - Allergens: list every allergen the pack declares, including "contains" and
   "may contain" statements and allergens emphasised in the ingredients. Use
   only these names: milk, egg, peanut, tree nuts, soy, gluten, fish,
@@ -111,6 +115,7 @@ Reply with JSON only, in exactly this shape:
   "expiry": string | null,         // "YYYY-MM-DD"
   "manufactured": string | null,   // "YYYY-MM-DD"
   "expiryCalculated": boolean,
+  "dateType": "use_by" | "best_before" | "expiry" | null,  // which words the pack prints beside the date
   "nutritionBasis": string,        // "per 100 g", "per 100 ml", "per serving (30 g)", or ""
   "nutrition": {
     "energyKcal": number | null, "protein": number | null,
@@ -135,6 +140,33 @@ Rules:
 
 Reply with JSON only, in exactly this shape:
 { "meals": [ { "name": string, "time": string | null, "description": string } ] }`;
+
+const MEAL_PROMPT = `You estimate the nutrition of a meal from a photo, for a food diary.
+
+This is an estimate and the person will correct it, so be honest about
+uncertainty rather than precise:
+- List each distinct food you can see, with your best estimate of the portion
+  in grams. Portion size is the hard part; say what you assumed.
+- Give energy and macronutrients for that portion using typical values for the
+  dish as usually prepared. Do not guess hidden ingredients beyond what a
+  typical recipe contains.
+- "confidence" is "low" whenever the portion or the dish itself is unclear,
+  for mixed dishes like curries, and for anything partly hidden.
+- If the photo does not show food, return an empty items list.
+
+Reply with JSON only, in exactly this shape:
+{
+  "items": [
+    {
+      "name": string,          // plain name, e.g. "Dal", "Steamed rice", "Roti"
+      "grams": number,         // estimated portion
+      "assumption": string,    // e.g. "one medium bowl, about 150 g"
+      "energyKcal": number, "protein": number, "carbohydrate": number,
+      "fat": number, "sugar": number | null, "fibre": number | null,
+      "confidence": "high" | "medium" | "low"
+    }
+  ]
+}`;
 
 function isAvailable() {
   return Boolean(process.env.GEMINI_API_KEY);
@@ -326,6 +358,7 @@ function parseLabel(text) {
     expiry: isoDate(data.expiry),
     manufactured: isoDate(data.manufactured),
     expiryCalculated: data.expiryCalculated === true,
+    dateType: ['use_by', 'best_before', 'expiry'].includes(data.dateType) ? data.dateType : null,
     nutritionBasis: str(data.nutritionBasis).slice(0, 60),
     nutrition,
     ingredients: str(data.ingredients).slice(0, 4000),
@@ -377,6 +410,37 @@ async function readDiet(input) {
   }
 }
 
+function parseMeal(text) {
+  const data = JSON.parse(stripFence(text));
+  if (!data || !Array.isArray(data.items)) throw new Error('response has no items list');
+  const num = v => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 5000 ? Math.round(v * 10) / 10 : undefined);
+  return data.items
+    .filter(i => i && typeof i === 'object' && str(i.name) && num(i.energyKcal) !== undefined)
+    .slice(0, 12)
+    .map(i => ({
+      name: str(i.name).slice(0, 80),
+      grams: num(i.grams),
+      assumption: str(i.assumption).slice(0, 160),
+      nutrition: Object.fromEntries(
+        ['energyKcal', 'protein', 'carbohydrate', 'fat', 'sugar', 'fibre']
+          .map(k => [k, num(i[k])])
+          .filter(([, v]) => v !== undefined)
+      ),
+      confidence: ['high', 'medium', 'low'].includes(i.confidence) ? i.confidence : 'low',
+    }));
+}
+
+/** Estimate what is on a plate. Always an estimate; the app says so. */
+async function readMeal(input) {
+  const result = await generate(input, MEAL_PROMPT, true);
+  if (!result.ok) return result;
+  try {
+    return { ok: true, items: parseMeal(result.text), model: result.model };
+  } catch (err) {
+    return { ok: false, reason: `Gemini meal reply was not usable JSON: ${err.message}` };
+  }
+}
+
 /** Read the text off any image. Same result shape as googleVision.recognize. */
 async function transcribe(input) {
   const result = await generate(input, TRANSCRIBE_PROMPT, false);
@@ -385,6 +449,6 @@ async function transcribe(input) {
 }
 
 module.exports = {
-  read, readLabel, readDiet, transcribe, isAvailable,
-  parsePrescription, parseLabel, parseDiet, MODEL, MODELS,
+  read, readLabel, readDiet, readMeal, transcribe, isAvailable,
+  parsePrescription, parseLabel, parseDiet, parseMeal, MODEL, MODELS,
 };
