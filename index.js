@@ -901,17 +901,25 @@ app.get('/food/barcode/:code', authenticateToken, async (req, res) => {
 // "nothing there" -- the app says so.
 
 const PLACE_TYPES = {
-  hospital: '["amenity"~"^(hospital|clinic|doctors)$"]',
-  pharmacy: '["amenity"="pharmacy"]',
-  food: '["amenity"~"^(restaurant|cafe|fast_food|food_court)$"]',
-  grocery: '["shop"~"^(supermarket|convenience|greengrocer|grocery)$"]',
+  hospital: t => /^(hospital|clinic|doctors)$/.test(t.amenity || ''),
+  pharmacy: t => t.amenity === 'pharmacy',
+  food: t => /^(restaurant|cafe|fast_food|food_court)$/.test(t.amenity || ''),
+  grocery: t => /^(supermarket|convenience|greengrocer|grocery)$/.test(t.shop || ''),
 };
+// Everything the app can ask for comes back from one query. The public map
+// servers ration requests per caller, and four category lookups in a row from
+// one screen were being refused; one lookup per location is not.
+const NEARBY_RADIUS_M = 5000;
+const NEARBY_FILTER =
+  '["amenity"~"^(hospital|clinic|doctors|pharmacy|restaurant|cafe|fast_food|food_court)$"]';
+const NEARBY_SHOP_FILTER = '["shop"~"^(supermarket|convenience|greengrocer|grocery)$"]';
+
 // The public Overpass servers are volunteer-run and are often at capacity or
 // down, and a broken mirror can answer 200 with an HTML error page. So: several
 // hosts tried in turn, each with its own time limit, the reply accepted only
 // if it parses as the expected JSON, and good answers remembered for a while.
 const OVERPASS_HOSTS = [
-  { url: 'https://overpass-api.de/api/interpreter', timeout: 12000, retryBusy: true },
+  { url: 'https://overpass-api.de/api/interpreter', timeout: 20000, retryBusy: true },
   { url: 'https://overpass.kumi.systems/api/interpreter', timeout: 10000 },
   { url: 'https://overpass.private.coffee/api/interpreter', timeout: 10000 },
   { url: 'https://maps.mail.ru/osm/tools/overpass/api/interpreter', timeout: 25000 },
@@ -944,7 +952,7 @@ async function overpass(query) {
   for (const host of OVERPASS_HOSTS) {
     let result = await overpassOnce(host, query);
     if (!result.payload && result.busy && host.retryBusy) {
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      await new Promise(resolve => setTimeout(resolve, 4000));
       result = await overpassOnce(host, query);
     }
     if (result.payload) return result.payload;
@@ -968,30 +976,33 @@ function metresBetween(lat1, lon1, lat2, lon2) {
 app.get('/nearby', authenticateToken, async (req, res) => {
   const lat = Number(req.query.lat);
   const lon = Number(req.query.lon);
-  const filter = PLACE_TYPES[req.query.type];
-  const radius = Math.min(Math.max(Number(req.query.radius) || 3000, 500), 20000);
-  if (!filter) return res.status(400).json({ error: 'Unknown place type' });
+  const matches = PLACE_TYPES[req.query.type];
+  const radius = NEARBY_RADIUS_M;
+  if (!matches) return res.status(400).json({ error: 'Unknown place type' });
   if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
     return res.status(400).json({ error: 'lat and lon are required' });
   }
 
   // A person's position is sensitive: it is used for this one query and is
-  // never stored or written to the log.
-  const query = `[out:json][timeout:20];nwr(around:${radius},${lat},${lon})${filter};out center tags 80;`;
+  // never stored against them or written to the log.
+  const around = `(around:${radius},${lat.toFixed(3)},${lon.toFixed(3)})`;
+  const query =
+    `[out:json][timeout:25];(nwr${around}${NEARBY_FILTER};nwr${around}${NEARBY_SHOP_FILTER};);out center tags 600;`;
 
-  const cacheKey = `${req.query.type}|${radius}|${lat.toFixed(3)}|${lon.toFixed(3)}`;
+  const cacheKey = `${lat.toFixed(3)}|${lon.toFixed(3)}`;
   const cached = nearbyCache.get(cacheKey);
   let payload = cached && Date.now() - cached.at < NEARBY_TTL_MS ? cached.payload : null;
   if (!payload) {
     payload = await overpass(query);
     if (payload) {
-      if (nearbyCache.size > 500) nearbyCache.clear();
+      if (nearbyCache.size > 300) nearbyCache.clear();
       nearbyCache.set(cacheKey, { at: Date.now(), payload });
     }
   }
   if (!payload) return res.status(502).json({ error: 'The free map service is busy right now. Try again in a minute.' });
 
   const places = (payload.elements || [])
+    .filter(el => matches(el.tags || {}))
     .map(el => {
       const t = el.tags || {};
       const pLat = el.lat ?? el.center?.lat;
