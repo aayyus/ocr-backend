@@ -117,6 +117,17 @@ async function ensureSchema() {
         PRIMARY KEY (id),
         KEY by_user_day (user_email, log_date)
       )`);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS saved_foods (
+        id INT NOT NULL AUTO_INCREMENT,
+        user_email VARCHAR(255) NOT NULL,
+        barcode VARCHAR(14) NULL,
+        name VARCHAR(255) NOT NULL,
+        details TEXT NOT NULL,
+        last_used TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        KEY by_user (user_email, last_used)
+      )`);
     schema.food = true;
   } catch (err) {
     console.warn('Food tables unavailable (pantry and meal plan disabled):', err.message);
@@ -840,6 +851,33 @@ app.get('/food/barcode/:code', authenticateToken, async (req, res) => {
     return res.status(400).json({ error: 'That is not a valid barcode' });
   }
 
+  // A product this user has scanned before is answered from their own saved
+  // foods: instant, and it still works when the product database is down.
+  try {
+    const [rows] = schema.food
+      ? await pool.execute(
+          'SELECT name, details FROM saved_foods WHERE user_email = ? AND barcode = ? LIMIT 1',
+          [req.user.email, code]
+        )
+      : [[]];
+    if (rows.length) {
+      const d = JSON.parse(rows[0].details);
+      return res.json({
+        barcode: code,
+        name: rows[0].name,
+        quantity: d.quantity || '',
+        ingredients: d.ingredients || '',
+        allergens: d.allergens || [],
+        nutrition: d.nutrition || {},
+        nutriScore: d.nutriScore,
+        source: d.source || 'Open Food Facts',
+        saved: true,
+      });
+    }
+  } catch (err) {
+    console.warn('Saved food lookup failed, asking the product database:', err.message);
+  }
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 12000);
   try {
@@ -863,7 +901,7 @@ app.get('/food/barcode/:code', authenticateToken, async (req, res) => {
     const declared = (p.allergens_tags || []).map(t => String(t).replace(/^[a-z]{2}:/, '').replace(/-/g, ' '));
     const allergens = [...new Set([...declared.map(a => (a === 'nuts' ? 'tree nuts' : a === 'soybeans' ? 'soy' : a === 'eggs' ? 'egg' : a === 'peanuts' ? 'peanut' : a)), ...food.detectAllergens(ingredients)])];
 
-    res.json({
+    const product = {
       barcode: code,
       name: [p.brands && String(p.brands).split(',')[0].trim(), p.product_name].filter(Boolean).join(' ') || 'Unnamed product',
       quantity: p.quantity || '',
@@ -882,7 +920,22 @@ app.get('/food/barcode/:code', authenticateToken, async (req, res) => {
       nutriScore: p.nutriscore_grade && /^[a-e]$/.test(p.nutriscore_grade) ? p.nutriscore_grade : undefined,
       novaGroup: num(p.nova_group),
       source: 'Open Food Facts',
+    };
+    // Remembered so it can be picked next time without scanning.
+    await rememberFood(req.user.email, {
+      barcode: code,
+      name: product.name,
+      details: {
+        nutrition: product.nutrition,
+        nutritionBasis: 'per 100 g',
+        ingredients: product.ingredients || undefined,
+        allergens: product.allergens,
+        quantity: product.quantity || undefined,
+        nutriScore: product.nutriScore,
+        source: product.source,
+      },
     });
+    res.json(product);
   } catch (err) {
     const timedOut = err.name === 'AbortError';
     res.status(502).json({
@@ -1106,6 +1159,76 @@ app.delete('/food-items/:id', authenticateToken, async (req, res) => {
       [req.params.id, req.user.email]
     );
     if (!result.affectedRows) return res.status(404).json({ error: 'Item not found' });
+    res.json({ message: 'Deleted' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// --- Saved foods -----------------------------------------------------------
+//
+// The user's own list of products they have scanned or logged, so the next
+// time is a tap instead of a scan. One row per barcode, or per name for foods
+// that came from a label photo and have no barcode.
+
+/** Insert or refresh a saved food. Never throws: saving is a convenience. */
+async function rememberFood(email, { barcode, name, details }) {
+  if (!schema.food || !name) return;
+  try {
+    const json = JSON.stringify(details || {});
+    if (json.length > 20000) return;
+    const [rows] = barcode
+      ? await pool.execute('SELECT id FROM saved_foods WHERE user_email = ? AND barcode = ? LIMIT 1', [email, barcode])
+      : await pool.execute('SELECT id FROM saved_foods WHERE user_email = ? AND barcode IS NULL AND name = ? LIMIT 1', [email, name]);
+    if (rows.length) {
+      await pool.execute(
+        'UPDATE saved_foods SET name = ?, details = ?, last_used = CURRENT_TIMESTAMP WHERE id = ?',
+        [name, json, rows[0].id]
+      );
+    } else {
+      await pool.execute(
+        'INSERT INTO saved_foods (user_email, barcode, name, details) VALUES (?, ?, ?, ?)',
+        [email, barcode || null, name, json]
+      );
+    }
+  } catch (err) {
+    console.warn('Could not save food for next time:', err.message);
+  }
+}
+
+app.get('/saved-foods', authenticateToken, async (req, res) => {
+  if (!schema.food) return res.json([]);
+  try {
+    const [rows] = await pool.execute(
+      'SELECT id, barcode, name, details FROM saved_foods WHERE user_email = ? ORDER BY last_used DESC, id DESC LIMIT 200',
+      [req.user.email]
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+app.post('/saved-foods', authenticateToken, async (req, res) => {
+  if (!schema.food) return res.status(503).json({ error: 'Food tracking is not available on this server' });
+  const name = typeof req.body.name === 'string' ? req.body.name.trim().slice(0, 255) : '';
+  if (!name) return res.status(400).json({ error: 'A name is required' });
+  const barcode = req.body.barcode ? String(req.body.barcode).replace(/\D/g, '').slice(0, 14) || null : null;
+  const details = req.body.details && typeof req.body.details === 'object' ? req.body.details : {};
+  await rememberFood(req.user.email, { barcode, name, details });
+  res.json({ message: 'Saved' });
+});
+
+app.delete('/saved-foods/:id', authenticateToken, async (req, res) => {
+  if (!schema.food) return res.status(503).json({ error: 'Food tracking is not available on this server' });
+  try {
+    const [result] = await pool.execute(
+      'DELETE FROM saved_foods WHERE id = ? AND user_email = ?',
+      [req.params.id, req.user.email]
+    );
+    if (!result.affectedRows) return res.status(404).json({ error: 'Food not found' });
     res.json({ message: 'Deleted' });
   } catch (err) {
     console.error(err);
