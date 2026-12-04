@@ -59,9 +59,9 @@ Reply with JSON only, in exactly this shape:
   "legibilityNote": string,   // what limited reading (glare, cropping); "" if clear
   "medicines": [
     {
-      "name": string,         // as written, with form prefix, e.g. "TAB. VOMILAST"
+      "name": string,         // brand line only, with form prefix, e.g. "TAB. VOMILAST"; not the composition printed under it
       "dosage": string,       // when and how much, as written; "" if not stated
-      "duration": string,     // e.g. "8 Days"; "" if not stated
+      "duration": string,     // e.g. "8 Days", without tablet totals; "" if not stated
       "instructions": string, // e.g. "After food"; "" if none
       "confidence": "high" | "medium" | "low"
     }
@@ -174,7 +174,25 @@ async function generate(input, prompt, json) {
   return { ok: false, reason: `Gemini: ${reasons.join('; ')}` };
 }
 
-const str = v => (typeof v === 'string' ? v.trim() : '');
+const str = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
+
+/**
+ * The brand line only. Prescriptions print the generic composition under the
+ * brand ("TAB. VOMILAST" / "DOXYLAMINE 10MG + ..."), and the lighter model
+ * tends to return both, on a second line or in brackets. The app lists and
+ * reminds by this name, so it has to stay short and stable between scans.
+ */
+function cleanName(v) {
+  if (typeof v !== 'string') return '';
+  return str(v.split('\n')[0].replace(/\s*\([^)]*\)\s*$/, ''));
+}
+
+/** "8 Days (Tot: 8 Tab)" -> "8 Days". Anything else is kept as written. */
+function cleanDuration(v) {
+  const text = str(v);
+  const match = text.match(/\d+\s*(?:days?|weeks?|months?)/i);
+  return match ? match[0] : text;
+}
 
 /**
  * The model is asked for JSON but nothing enforces its shape, so everything
@@ -192,11 +210,11 @@ function parsePrescription(text) {
     handwritten: data.handwritten === true,
     legibilityNote: str(data.legibilityNote),
     medicines: data.medicines
-      .filter(m => m && typeof m === 'object' && str(m.name))
+      .filter(m => m && typeof m === 'object' && cleanName(m.name))
       .map(m => ({
-        name: str(m.name),
+        name: cleanName(m.name),
         dosage: str(m.dosage),
-        duration: str(m.duration),
+        duration: cleanDuration(m.duration),
         instructions: str(m.instructions),
         confidence: ['high', 'medium', 'low'].includes(m.confidence) ? m.confidence : 'medium',
       })),
