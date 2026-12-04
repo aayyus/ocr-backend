@@ -731,6 +731,36 @@ app.post('/food/scan-label', authenticateToken, async (req, res) => {
   const buffer = await receiveImage(req, res);
   if (!buffer) return;
 
+  // With a vision model available, ask it for the fields directly. Real packs
+  // are multi-language, curved and laid out as tables; reading those into
+  // text and then pattern-matching the text loses most nutrition panels.
+  let modelFailure;
+  if (gemini.isAvailable()) {
+    const result = await gemini.readLabel(buffer);
+    if (result.ok) {
+      const d = result.data;
+      return res.json({
+        text: '',
+        name: d.name,
+        dates: {
+          expiry: d.expiry,
+          manufactured: d.manufactured,
+          source: d.expiry ? (d.expiryCalculated ? 'calculated' : 'printed') : null,
+        },
+        nutrition: d.nutrition,
+        nutritionBasis: d.nutritionBasis,
+        ingredients: d.ingredients,
+        // Union with a plain word search of the ingredients: for allergens a
+        // false alarm is cheap and a miss is not.
+        allergens: [...new Set([...d.allergens, ...food.detectAllergens(d.ingredients)])],
+        isFoodLabel: d.isFoodLabel,
+        meta: { reader: 'gemini', model: result.model },
+      });
+    }
+    modelFailure = result.reason;
+    console.warn('Gemini label reader failed, falling back to text:', result.reason);
+  }
+
   try {
     const read = await readText(buffer);
     const ingredients = food.parseIngredients(read.text);
@@ -754,6 +784,25 @@ app.post('/food/scan-label', authenticateToken, async (req, res) => {
 app.post('/food/scan-diet', authenticateToken, async (req, res) => {
   const buffer = await receiveImage(req, res);
   if (!buffer) return;
+
+  if (gemini.isAvailable()) {
+    const result = await gemini.readDiet(buffer);
+    if (result.ok) {
+      // A meal the chart gave no time for gets the usual time for that meal,
+      // flagged so the app can ask the user to check it.
+      const meals = result.meals.map(m => {
+        const usual = food.parseDietPlan(m.name)[0];
+        return {
+          name: m.name,
+          time: m.time || usual?.time || '12:00',
+          description: m.description,
+          timeFromChart: Boolean(m.time),
+        };
+      });
+      return res.json({ text: '', meals, meta: { reader: 'gemini', model: result.model } });
+    }
+    console.warn('Gemini diet reader failed, falling back to text:', result.reason);
+  }
 
   try {
     const read = await readText(buffer);

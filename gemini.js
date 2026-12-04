@@ -74,6 +74,60 @@ table rows on one line each. Do not summarise, translate, correct or add
 anything. If a word is illegible, write [?] in its place. Reply with the
 transcription only.`;
 
+const LABEL_PROMPT = `You read photos of packaged food and return what is printed on the pack.
+
+Rules:
+- Report only what is visibly printed. Never fill a value from what you know
+  about the product; if it is not in the photo, use null (or "" / []).
+- Labels are often in several languages. Prefer English text when the same
+  information is printed in English; otherwise translate ingredient names to
+  English.
+- Nutrition: use the "per 100 g" or "per 100 ml" column when there is one,
+  otherwise the per-serving column, and say which in "nutritionBasis".
+  Energy in kcal (not kJ). Sodium in milligrams; if only salt is given, leave
+  sodiumMg null.
+- Dates: "expiry" is the best before / use by / expiry date. Read day-first
+  (12/02/27 is 12 February 2027). A month and year only means the last day of
+  that month. If the pack gives a manufacture date and a shelf life ("best
+  before 6 months from manufacture") but no expiry date, work the expiry out
+  and set "expiryCalculated" true.
+- Allergens: list every allergen the pack declares, including "contains" and
+  "may contain" statements and allergens emphasised in the ingredients. Use
+  only these names: milk, egg, peanut, tree nuts, soy, gluten, fish,
+  shellfish, sesame, mustard. Wheat, barley, rye and oats count as gluten.
+
+Reply with JSON only, in exactly this shape:
+{
+  "isFoodLabel": boolean,
+  "name": string,                  // product name if visible, else ""
+  "expiry": string | null,         // "YYYY-MM-DD"
+  "manufactured": string | null,   // "YYYY-MM-DD"
+  "expiryCalculated": boolean,
+  "nutritionBasis": string,        // "per 100 g", "per 100 ml", "per serving (30 g)", or ""
+  "nutrition": {
+    "energyKcal": number | null, "protein": number | null,
+    "carbohydrate": number | null, "sugar": number | null,
+    "fat": number | null, "saturatedFat": number | null,
+    "fibre": number | null, "sodiumMg": number | null
+  },
+  "ingredients": string,           // the ingredient list as one line, "" if not shown
+  "allergens": string[]
+}`;
+
+const DIET_PROMPT = `You read diet charts and meal plans and return the meals.
+
+Rules:
+- One entry per meal or eating occasion on the chart, in the order of the day.
+- "name" is the occasion (Breakfast, Mid-morning, Lunch, Evening snack,
+  Dinner, Bedtime ...), "description" is what to eat, as written.
+- "time" is 24-hour "HH:MM". Use the time written on the chart. If the chart
+  gives no time for a meal, use null -- do not invent one.
+- If the chart lists different days, return the first day only.
+- If the image is not a diet chart or meal plan, return an empty list.
+
+Reply with JSON only, in exactly this shape:
+{ "meals": [ { "name": string, "time": string | null, "description": string } ] }`;
+
 function isAvailable() {
   return Boolean(process.env.GEMINI_API_KEY);
 }
@@ -232,6 +286,84 @@ async function read(input) {
   }
 }
 
+const stripFence = text => text.replace(/^\s*```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '');
+const isoDate = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : null);
+
+const NUTRIENTS = ['energyKcal', 'protein', 'carbohydrate', 'sugar', 'fat', 'saturatedFat', 'fibre', 'sodiumMg'];
+const ALLERGENS = ['milk', 'egg', 'peanut', 'tree nuts', 'soy', 'gluten', 'fish', 'shellfish', 'sesame', 'mustard'];
+
+/** Check and coerce a label reply; nothing from the model is trusted as-is. */
+function parseLabel(text) {
+  const data = JSON.parse(stripFence(text));
+  if (!data || typeof data !== 'object') throw new Error('response is not an object');
+
+  const nutrition = {};
+  for (const key of NUTRIENTS) {
+    const value = data.nutrition?.[key];
+    // Plausibility bound: nothing on a nutrition panel is negative, and only
+    // sodium in mg or energy can exceed 100 per 100 g.
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 0 && value < 100000) {
+      nutrition[key] = Math.round(value * 100) / 100;
+    }
+  }
+
+  return {
+    isFoodLabel: data.isFoodLabel !== false,
+    name: str(data.name).slice(0, 255),
+    expiry: isoDate(data.expiry),
+    manufactured: isoDate(data.manufactured),
+    expiryCalculated: data.expiryCalculated === true,
+    nutritionBasis: str(data.nutritionBasis).slice(0, 60),
+    nutrition,
+    ingredients: str(data.ingredients).slice(0, 4000),
+    allergens: Array.isArray(data.allergens)
+      ? [...new Set(data.allergens.map(a => str(a).toLowerCase()).filter(a => ALLERGENS.includes(a)))]
+      : [],
+  };
+}
+
+/** "8:00" / "08:00" -> "08:00"; anything that is not a clock time -> null. */
+function clockTime(v) {
+  const m = typeof v === 'string' && v.trim().match(/^(\d{1,2}):([0-5]\d)$/);
+  if (!m || Number(m[1]) > 23) return null;
+  return `${m[1].padStart(2, '0')}:${m[2]}`;
+}
+
+function parseDiet(text) {
+  const data = JSON.parse(stripFence(text));
+  if (!data || !Array.isArray(data.meals)) throw new Error('response has no meals list');
+  return data.meals
+    .filter(m => m && typeof m === 'object' && str(m.name))
+    .slice(0, 12)
+    .map(m => ({
+      name: str(m.name).slice(0, 64),
+      time: clockTime(m.time),
+      description: str(m.description).slice(0, 500),
+    }));
+}
+
+/** Read a food pack photo into fields. */
+async function readLabel(input) {
+  const result = await generate(input, LABEL_PROMPT, true);
+  if (!result.ok) return result;
+  try {
+    return { ok: true, data: parseLabel(result.text), model: result.model };
+  } catch (err) {
+    return { ok: false, reason: `Gemini label reply was not usable JSON: ${err.message}` };
+  }
+}
+
+/** Read a diet chart photo into meals. */
+async function readDiet(input) {
+  const result = await generate(input, DIET_PROMPT, true);
+  if (!result.ok) return result;
+  try {
+    return { ok: true, meals: parseDiet(result.text), model: result.model };
+  } catch (err) {
+    return { ok: false, reason: `Gemini diet reply was not usable JSON: ${err.message}` };
+  }
+}
+
 /** Read the text off any image. Same result shape as googleVision.recognize. */
 async function transcribe(input) {
   const result = await generate(input, TRANSCRIBE_PROMPT, false);
@@ -239,4 +371,7 @@ async function transcribe(input) {
   return { ok: true, text: result.text.trim() };
 }
 
-module.exports = { read, transcribe, isAvailable, parsePrescription, MODEL, MODELS };
+module.exports = {
+  read, readLabel, readDiet, transcribe, isAvailable,
+  parsePrescription, parseLabel, parseDiet, MODEL, MODELS,
+};
