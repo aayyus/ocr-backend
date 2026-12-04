@@ -30,6 +30,36 @@ if (!SECRET_KEY) {
 
 // Middleware
 app.use(express.json()); // Parse JSON bodies
+
+// Behind Render's proxy the caller's address is in X-Forwarded-For.
+app.set('trust proxy', 1);
+
+/**
+ * A small in-memory brake on password guessing: a few attempts per address
+ * and account in a window, then 429. Memory-only is enough for one instance,
+ * and a restart clearing it only ever helps a legitimate user.
+ */
+function attemptLimiter({ max, windowMs }) {
+  const hits = new Map();
+  return (req, res, next) => {
+    const key = `${req.ip}|${String(req.body?.email || '').toLowerCase().slice(0, 255)}`;
+    const now = Date.now();
+    const entry = hits.get(key);
+    if (!entry || now - entry.start > windowMs) {
+      if (hits.size > 5000) hits.clear();
+      hits.set(key, { start: now, count: 1 });
+      return next();
+    }
+    entry.count += 1;
+    if (entry.count > max) {
+      res.set('Retry-After', String(Math.ceil((entry.start + windowMs - now) / 1000)));
+      return res.status(429).json({ error: 'Too many attempts. Wait a few minutes and try again.' });
+    }
+    next();
+  };
+}
+const loginLimiter = attemptLimiter({ max: 10, windowMs: 15 * 60 * 1000 });
+const registerLimiter = attemptLimiter({ max: 8, windowMs: 60 * 60 * 1000 });
 app.use(cors({ origin: '*', credentials: true })); // Enable CORS
 
 // MySQL configuration
@@ -44,7 +74,7 @@ const dbConfig = {
 // columns, so each feature checks its flag and degrades instead of failing a
 // query if the migration below could not run (for example, a database user
 // without ALTER rights).
-const schema = { courseColumns: false, doseLogs: false, food: false };
+const schema = { courseColumns: false, doseLogs: false, food: false, profiles: false, sharing: false, labs: false };
 
 // Additive, idempotent migration: nullable columns and a new table only.
 // Nothing existing is altered or dropped, so older deployments of this service
@@ -62,6 +92,62 @@ async function ensureSchema() {
     schema.courseColumns = true;
   } catch (err) {
     console.warn('Course columns unavailable (durations will not be stored):', err.message);
+  }
+
+  // People whose medicines this account looks after: a parent, a child. A
+  // medicine with no profile belongs to the account holder.
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS profiles (
+        id INT NOT NULL AUTO_INCREMENT,
+        user_email VARCHAR(255) NOT NULL,
+        name VARCHAR(64) NOT NULL,
+        relation VARCHAR(32) NOT NULL DEFAULT '',
+        PRIMARY KEY (id),
+        KEY by_user (user_email)
+      )`);
+    const [cols] = await pool.query(
+      `SELECT COLUMN_NAME FROM information_schema.COLUMNS
+        WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'medicines' AND COLUMN_NAME = 'profile_id'`
+    );
+    if (!cols.length) await pool.query('ALTER TABLE medicines ADD COLUMN profile_id INT NULL');
+    schema.profiles = true;
+  } catch (err) {
+    console.warn('Profiles unavailable:', err.message);
+  }
+
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS share_links (
+        token CHAR(40) NOT NULL,
+        user_email VARCHAR(255) NOT NULL,
+        profile_id INT NULL,
+        label VARCHAR(64) NOT NULL DEFAULT '',
+        expires_at DATETIME NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (token),
+        KEY by_user (user_email)
+      )`);
+    schema.sharing = true;
+  } catch (err) {
+    console.warn('Share links unavailable:', err.message);
+  }
+
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS lab_reports (
+        id INT NOT NULL AUTO_INCREMENT,
+        user_email VARCHAR(255) NOT NULL,
+        report_date DATE NULL,
+        title VARCHAR(120) NOT NULL DEFAULT '',
+        results TEXT NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        KEY by_user (user_email)
+      )`);
+    schema.labs = true;
+  } catch (err) {
+    console.warn('Lab reports unavailable:', err.message);
   }
 
   try {
@@ -202,12 +288,15 @@ app.get('/health', (_req, res) => {
       : process.env.GOOGLE_SERVICE_ACCOUNT_JSON
         ? 'service-account'
         : 'none',
-    features: { courses: schema.courseColumns, doseLogs: schema.doseLogs, food: schema.food },
+    features: {
+      courses: schema.courseColumns, doseLogs: schema.doseLogs, food: schema.food,
+      profiles: schema.profiles, sharing: schema.sharing, labs: schema.labs,
+    },
   });
 });
 
 // User registration endpoint
-app.post('/register', async (req, res) => {
+app.post('/register', registerLimiter, async (req, res) => {
   const { email, password, name } = req.body;
 
   if (!email || !password || !name) {
@@ -231,7 +320,7 @@ app.post('/register', async (req, res) => {
 });
 
 // User login endpoint
-app.post('/login', async (req, res) => {
+app.post('/login', loginLimiter, async (req, res) => {
   const { email, password } = req.body;
 
   if (!email || !password) {
@@ -468,9 +557,18 @@ app.post('/upload', authenticateToken, (req, res) => {
 // Columns every medicine read returns. start_date comes back as a plain
 // 'YYYY-MM-DD' string (the pool sets dateStrings) so no timezone shifts it.
 const MEDICINE_COLUMNS = () =>
-  schema.courseColumns
+  (schema.courseColumns
     ? 'id, name, dosage, notification_id, duration, start_date'
-    : 'id, name, dosage, notification_id';
+    : 'id, name, dosage, notification_id') + (schema.profiles ? ', profile_id' : '');
+
+/** A profile id from the client, checked to belong to this account. null = the account holder. */
+async function ownProfileId(conn, email, raw) {
+  if (!schema.profiles || raw === null || raw === undefined || raw === '') return null;
+  const id = Number(raw);
+  if (!Number.isInteger(id)) return undefined;
+  const [rows] = await conn.execute('SELECT id FROM profiles WHERE id = ? AND user_email = ?', [id, email]);
+  return rows.length ? id : undefined;
+}
 
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 const SLOTS = ['morning', 'afternoon', 'evening', 'night'];
@@ -511,10 +609,19 @@ app.post('/save-medicines', authenticateToken, async (req, res) => {
 
     // Match on name per user and update in place, so saving the same
     // prescription twice never duplicates a row.
-    const [existing] = await conn.execute(
-      'SELECT id, name FROM medicines WHERE user_email = ?',
-      [req.user.email]
-    );
+    // The same medicine name can exist once per person, so matching is
+    // within the profile being saved to.
+    const profileId = await ownProfileId(conn, req.user.email, req.body.profileId);
+    if (profileId === undefined) {
+      await conn.rollback();
+      return res.status(400).json({ error: 'Unknown profile' });
+    }
+    const [existing] = schema.profiles
+      ? await conn.execute(
+          'SELECT id, name FROM medicines WHERE user_email = ? AND profile_id <=> ?',
+          [req.user.email, profileId]
+        )
+      : await conn.execute('SELECT id, name FROM medicines WHERE user_email = ?', [req.user.email]);
     const byName = new Map(existing.map(r => [String(r.name).trim().toLowerCase(), r.id]));
 
     let inserted = 0;
@@ -557,6 +664,9 @@ app.post('/save-medicines', authenticateToken, async (req, res) => {
               'INSERT INTO medicines (user_email, name, dosage) VALUES (?, ?, ?)',
               [req.user.email, medicine.name.trim(), dosage]
             );
+        if (profileId !== null) {
+          await conn.execute('UPDATE medicines SET profile_id = ? WHERE id = ?', [profileId, result.insertId]);
+        }
         byName.set(key, result.insertId);
         inserted += 1;
       }
@@ -1379,6 +1489,272 @@ app.put('/meals', authenticateToken, async (req, res) => {
   }
 });
 
+// --- Profiles --------------------------------------------------------------
+
+app.get('/profiles', authenticateToken, async (req, res) => {
+  if (!schema.profiles) return res.json([]);
+  try {
+    const [rows] = await pool.execute(
+      'SELECT id, name, relation FROM profiles WHERE user_email = ? ORDER BY id',
+      [req.user.email]
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+app.post('/profiles', authenticateToken, async (req, res) => {
+  if (!schema.profiles) return res.status(503).json({ error: 'Profiles are not available on this server' });
+  const name = typeof req.body.name === 'string' ? req.body.name.trim().slice(0, 64) : '';
+  const relation = typeof req.body.relation === 'string' ? req.body.relation.trim().slice(0, 32) : '';
+  if (!name) return res.status(400).json({ error: 'A name is required' });
+  try {
+    const [[count]] = await pool.execute('SELECT COUNT(*) AS n FROM profiles WHERE user_email = ?', [req.user.email]);
+    if (count.n >= 8) return res.status(400).json({ error: 'You can add up to 8 people' });
+    const [result] = await pool.execute(
+      'INSERT INTO profiles (user_email, name, relation) VALUES (?, ?, ?)',
+      [req.user.email, name, relation]
+    );
+    res.json({ id: result.insertId, name, relation });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// Removing a person removes their medicines and dose history with them.
+app.delete('/profiles/:id', authenticateToken, async (req, res) => {
+  if (!schema.profiles) return res.status(503).json({ error: 'Profiles are not available on this server' });
+  const conn = await pool.getConnection();
+  try {
+    await conn.beginTransaction();
+    const [own] = await conn.execute('SELECT id FROM profiles WHERE id = ? AND user_email = ?', [req.params.id, req.user.email]);
+    if (!own.length) {
+      await conn.rollback();
+      return res.status(404).json({ error: 'Profile not found' });
+    }
+    if (schema.doseLogs) {
+      await conn.execute(
+        `DELETE FROM dose_logs WHERE user_email = ? AND medicine_id IN
+           (SELECT id FROM (SELECT id FROM medicines WHERE user_email = ? AND profile_id = ?) AS m)`,
+        [req.user.email, req.user.email, req.params.id]
+      );
+    }
+    await conn.execute('DELETE FROM medicines WHERE user_email = ? AND profile_id = ?', [req.user.email, req.params.id]);
+    if (schema.sharing) {
+      await conn.execute('DELETE FROM share_links WHERE user_email = ? AND profile_id = ?', [req.user.email, req.params.id]);
+    }
+    await conn.execute('DELETE FROM profiles WHERE id = ? AND user_email = ?', [req.params.id, req.user.email]);
+    await conn.commit();
+    res.json({ message: 'Deleted' });
+  } catch (err) {
+    await conn.rollback();
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  } finally {
+    conn.release();
+  }
+});
+
+// --- Read-only share links -------------------------------------------------
+//
+// A link the user hands to a family member or doctor. Whoever holds it can
+// see one person's medicine list and recent dose marks, and nothing else, with
+// no account. It is created on purpose, expires, and can be revoked at once.
+
+const crypto = require('crypto');
+const html = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+app.get('/share-links', authenticateToken, async (req, res) => {
+  if (!schema.sharing) return res.json([]);
+  try {
+    const [rows] = await pool.execute(
+      'SELECT token, profile_id, label, expires_at FROM share_links WHERE user_email = ? AND expires_at > NOW() ORDER BY created_at DESC',
+      [req.user.email]
+    );
+    res.json(rows.map(r => ({ ...r, url: `${req.protocol}://${req.get('host')}/shared/${r.token}` })));
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+app.post('/share-links', authenticateToken, async (req, res) => {
+  if (!schema.sharing) return res.status(503).json({ error: 'Sharing is not available on this server' });
+  const days = [1, 7, 30].includes(Number(req.body.days)) ? Number(req.body.days) : 7;
+  const label = typeof req.body.label === 'string' ? req.body.label.trim().slice(0, 64) : '';
+  const conn = await pool.getConnection();
+  try {
+    const profileId = await ownProfileId(conn, req.user.email, req.body.profileId);
+    if (profileId === undefined) return res.status(400).json({ error: 'Unknown profile' });
+    const [[count]] = await conn.execute(
+      'SELECT COUNT(*) AS n FROM share_links WHERE user_email = ? AND expires_at > NOW()', [req.user.email]);
+    if (count.n >= 10) return res.status(400).json({ error: 'Revoke an existing link first (10 at most)' });
+    // 160 bits from the OS generator: not guessable, and the only credential.
+    const token = crypto.randomBytes(20).toString('hex');
+    await conn.execute(
+      'INSERT INTO share_links (token, user_email, profile_id, label, expires_at) VALUES (?, ?, ?, ?, DATE_ADD(NOW(), INTERVAL ? DAY))',
+      [token, req.user.email, profileId, label, days]
+    );
+    res.json({ token, days, url: `${req.protocol}://${req.get('host')}/shared/${token}` });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  } finally {
+    conn.release();
+  }
+});
+
+app.delete('/share-links/:token', authenticateToken, async (req, res) => {
+  if (!schema.sharing) return res.status(503).json({ error: 'Sharing is not available on this server' });
+  try {
+    const [result] = await pool.execute(
+      'DELETE FROM share_links WHERE token = ? AND user_email = ?', [req.params.token, req.user.email]);
+    if (!result.affectedRows) return res.status(404).json({ error: 'Link not found' });
+    res.json({ message: 'Revoked' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// The page behind a link. No sign-in: the token is the key. Expired, revoked
+// and never-issued tokens all get the same answer.
+app.get('/shared/:token', async (req, res) => {
+  res.set({ 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' });
+  const gone = () => res.status(404).type('html').send(
+    '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:sans-serif;padding:32px;color:#10231F"><h2>This link is no longer available</h2><p>It has expired or was turned off by the person who shared it.</p>');
+  if (!schema.sharing || !/^[0-9a-f]{40}$/.test(req.params.token)) return gone();
+  try {
+    const [links] = await pool.execute(
+      'SELECT user_email, profile_id, expires_at FROM share_links WHERE token = ? AND expires_at > NOW()', [req.params.token]);
+    if (!links.length) return gone();
+    const link = links[0];
+
+    const [[owner]] = await pool.execute('SELECT name FROM users WHERE email = ?', [link.user_email]);
+    let person = owner?.name || 'FitLens user';
+    if (link.profile_id !== null) {
+      const [p] = await pool.execute('SELECT name FROM profiles WHERE id = ? AND user_email = ?', [link.profile_id, link.user_email]);
+      if (!p.length) return gone();
+      person = p[0].name;
+    }
+
+    const [meds] = await pool.execute(
+      `SELECT ${MEDICINE_COLUMNS()} FROM medicines WHERE user_email = ? AND ${schema.profiles ? 'profile_id <=> ?' : '? IS NULL'} ORDER BY id`,
+      [link.user_email, link.profile_id]
+    );
+    const ids = meds.map(m => m.id);
+    let days = [];
+    if (schema.doseLogs && ids.length) {
+      const [rows] = await pool.query(
+        `SELECT dose_date, status, COUNT(*) AS n FROM dose_logs
+          WHERE user_email = ? AND medicine_id IN (?) AND dose_date >= DATE_SUB(CURDATE(), INTERVAL 7 DAY)
+          GROUP BY dose_date, status ORDER BY dose_date DESC`,
+        [link.user_email, ids]
+      );
+      const byDate = new Map();
+      for (const r of rows) {
+        const d = byDate.get(r.dose_date) || { taken: 0, skipped: 0 };
+        d[r.status] = r.n;
+        byDate.set(r.dose_date, d);
+      }
+      days = [...byDate.entries()];
+    }
+
+    const medRows = meds.length
+      ? meds.map(m => `<tr><td>${html(m.name)}</td><td>${html(m.dosage || '—')}</td><td>${html(m.duration || 'Ongoing')}</td><td>${html(m.start_date || '—')}</td></tr>`).join('')
+      : '<tr><td colspan="4">No medicines saved.</td></tr>';
+    const dayRows = days.length
+      ? days.map(([date, d]) => `<tr><td>${html(date)}</td><td>${d.taken}</td><td>${d.skipped}</td></tr>`).join('')
+      : '<tr><td colspan="3">No doses were marked in the last 7 days.</td></tr>';
+
+    res.type('html').send(`<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">
+<title>Shared from FitLens</title><style>
+body{font-family:-apple-system,Helvetica,Arial,sans-serif;color:#10231F;background:#F4F7F5;margin:0;padding:24px;font-size:15px}
+main{max-width:720px;margin:0 auto;background:#fff;border-radius:16px;padding:24px}
+h1{font-size:22px;margin:0;color:#0B3D33}h2{font-size:15px;margin:24px 0 8px;color:#0E5F4F}
+.muted{color:#5B6B66;font-size:13px}table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px;border-bottom:1px solid #DDE6E2;vertical-align:top}th{font-size:12px;text-transform:uppercase;color:#5B6B66}
+</style></head><body><main>
+<h1>${html(person)}'s medicines</h1>
+<p class="muted">Shared read-only from FitLens. This page shows what was in the app when it last synced; it updates when the app is used with a connection. Link expires ${html(link.expires_at)} (UTC).</p>
+<h2>Medicines</h2><table><tr><th>Medicine</th><th>When</th><th>For</th><th>Started</th></tr>${medRows}</table>
+<h2>Doses marked, last 7 days</h2><table><tr><th>Date</th><th>Taken</th><th>Skipped</th></tr>${dayRows}</table>
+<p class="muted">A dose that was taken but not marked in the app does not appear here, so a missing mark is not proof of a missed dose. Medicine names were read from a prescription photo and checked by the user. This is a record, not medical advice.</p>
+</main></body></html>`);
+  } catch (err) {
+    console.error('Shared page failed:', err.message);
+    res.status(500).type('html').send('<!doctype html><body style="font-family:sans-serif;padding:32px">Something went wrong. Try again shortly.');
+  }
+});
+
+// --- Lab reports -----------------------------------------------------------
+
+// Copy the rows off a lab report photo. Transcription only: no reading of
+// what the numbers mean is produced here or shown in the app.
+app.post('/lab-reports/scan', authenticateToken, async (req, res) => {
+  const buffer = await receiveImage(req, res);
+  if (!buffer) return;
+  if (!gemini.isAvailable()) return res.status(503).json({ error: 'Lab report reading is not set up on this server' });
+  const result = await gemini.readLab(buffer);
+  if (!result.ok) {
+    console.warn('Lab read failed:', result.reason);
+    return res.status(502).json({ error: 'Could not read that report right now. Try again shortly.' });
+  }
+  res.json({ ...result.data, meta: { reader: 'gemini', model: result.model } });
+});
+
+app.get('/lab-reports', authenticateToken, async (req, res) => {
+  if (!schema.labs) return res.json([]);
+  try {
+    const [rows] = await pool.execute(
+      'SELECT id, report_date, title, results FROM lab_reports WHERE user_email = ? ORDER BY report_date IS NULL, report_date DESC, id DESC LIMIT 100',
+      [req.user.email]
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+app.post('/lab-reports', authenticateToken, async (req, res) => {
+  if (!schema.labs) return res.status(503).json({ error: 'Lab reports are not available on this server' });
+  const title = typeof req.body.title === 'string' ? req.body.title.trim().slice(0, 120) : '';
+  const reportDate = ISO_DATE.test(req.body.reportDate || '') ? req.body.reportDate : null;
+  const clean = v => (typeof v === 'string' ? v.trim().slice(0, 120) : '');
+  const results = (Array.isArray(req.body.results) ? req.body.results : [])
+    .slice(0, 80)
+    .map(r => ({ name: clean(r?.name), value: clean(r?.value), unit: clean(r?.unit), range: clean(r?.range) }))
+    .filter(r => r.name && r.value);
+  if (!results.length) return res.status(400).json({ error: 'A report needs at least one result' });
+  try {
+    const [result] = await pool.execute(
+      'INSERT INTO lab_reports (user_email, report_date, title, results) VALUES (?, ?, ?, ?)',
+      [req.user.email, reportDate, title, JSON.stringify(results)]
+    );
+    res.json({ id: result.insertId });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+app.delete('/lab-reports/:id', authenticateToken, async (req, res) => {
+  if (!schema.labs) return res.status(503).json({ error: 'Lab reports are not available on this server' });
+  try {
+    const [result] = await pool.execute('DELETE FROM lab_reports WHERE id = ? AND user_email = ?', [req.params.id, req.user.email]);
+    if (!result.affectedRows) return res.status(404).json({ error: 'Report not found' });
+    res.json({ message: 'Deleted' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
 // Delete the account and everything stored against it. Required wherever an
 // app lets people create an account, and the honest counterpart to collecting
 // health data at all.
@@ -1387,7 +1763,7 @@ app.delete('/account', authenticateToken, async (req, res) => {
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
-    for (const table of ['dose_logs', 'food_logs', 'saved_foods', 'food_items', 'meals', 'medicines']) {
+    for (const table of ['dose_logs', 'food_logs', 'saved_foods', 'food_items', 'meals', 'share_links', 'lab_reports', 'medicines', 'profiles']) {
       try {
         await conn.execute(`DELETE FROM ${table} WHERE user_email = ?`, [email]);
       } catch (err) {

@@ -111,6 +111,11 @@ that means setting the service runtime to **Docker**.
 | DELETE | `/food-logs/:id` | JWT | Remove an intake entry |
 | POST | `/food/scan-meal` | JWT | Estimate the foods and nutrition on a plate from a photo (needs `GEMINI_API_KEY`) |
 | DELETE | `/account` | JWT | Delete the user and all their data |
+| GET / POST | `/profiles` | JWT | People whose medicines this account manages; `DELETE /profiles/:id` removes one with their medicines |
+| GET / POST | `/share-links` | JWT | Read-only links (1, 7 or 30 days); `DELETE /share-links/:token` revokes |
+| GET | `/shared/:token` | token | The read-only page behind a share link |
+| POST | `/lab-reports/scan` | JWT | Transcribe the results table of a lab report photo (no interpretation) |
+| GET / POST | `/lab-reports` | JWT | Saved lab reports; `DELETE /lab-reports/:id` |
 | GET / POST | `/saved-foods` | JWT | The user's remembered products, most recent first. Barcode lookups add to it automatically. |
 | DELETE | `/saved-foods/:id` | JWT | Forget a saved product |
 | GET | `/nearby?lat=&lon=&type=` | JWT | Hospitals, pharmacies, food places or grocers near a point (OpenStreetMap). The position is not stored or logged. |

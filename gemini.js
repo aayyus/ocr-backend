@@ -168,6 +168,29 @@ Reply with JSON only, in exactly this shape:
   ]
 }`;
 
+const LAB_PROMPT = `You copy the results table from a photo of a laboratory report.
+
+This is transcription only. Do not interpret, summarise, flag or comment on
+any value, and do not add a reference range that is not printed.
+
+Rules:
+- One entry per test row, in the order printed.
+- "value" is the result exactly as printed, as text (keep "<", ">", "+",
+  "Negative", decimals and so on).
+- "unit" and "range" are exactly as printed beside that row; "" if none.
+- If a value cannot be read with confidence, use "[?]" for it rather than
+  guessing. A wrong lab value is worse than a missing one.
+- Ignore the patient's name, age, address, identifiers and the doctor's name.
+- If the image is not a lab report, return an empty tests list.
+
+Reply with JSON only, in exactly this shape:
+{
+  "isLabReport": boolean,
+  "labName": string,            // "" if not shown
+  "reportDate": string | null,  // "YYYY-MM-DD", read day-first
+  "tests": [ { "name": string, "value": string, "unit": string, "range": string } ]
+}`;
+
 function isAvailable() {
   return Boolean(process.env.GEMINI_API_KEY);
 }
@@ -441,6 +464,36 @@ async function readMeal(input) {
   }
 }
 
+function parseLab(text) {
+  const data = JSON.parse(stripFence(text));
+  if (!data || !Array.isArray(data.tests)) throw new Error('response has no tests list');
+  return {
+    isLabReport: data.isLabReport !== false,
+    labName: str(data.labName).slice(0, 120),
+    reportDate: isoDate(data.reportDate),
+    tests: data.tests
+      .filter(t => t && typeof t === 'object' && str(t.name) && str(String(t.value ?? '')))
+      .slice(0, 80)
+      .map(t => ({
+        name: str(t.name).slice(0, 120),
+        value: str(String(t.value)).slice(0, 60),
+        unit: str(t.unit).slice(0, 40),
+        range: str(t.range).slice(0, 80),
+      })),
+  };
+}
+
+/** Copy the rows off a lab report. */
+async function readLab(input) {
+  const result = await generate(input, LAB_PROMPT, true);
+  if (!result.ok) return result;
+  try {
+    return { ok: true, data: parseLab(result.text), model: result.model };
+  } catch (err) {
+    return { ok: false, reason: `Gemini lab reply was not usable JSON: ${err.message}` };
+  }
+}
+
 /** Read the text off any image. Same result shape as googleVision.recognize. */
 async function transcribe(input) {
   const result = await generate(input, TRANSCRIBE_PROMPT, false);
@@ -449,6 +502,6 @@ async function transcribe(input) {
 }
 
 module.exports = {
-  read, readLabel, readDiet, readMeal, transcribe, isAvailable,
-  parsePrescription, parseLabel, parseDiet, parseMeal, MODEL, MODELS,
+  read, readLabel, readDiet, readMeal, readLab, transcribe, isAvailable,
+  parsePrescription, parseLabel, parseDiet, parseMeal, parseLab, MODEL, MODELS,
 };
