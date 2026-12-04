@@ -107,6 +107,8 @@ that means setting the service runtime to **Docker**.
 | GET / POST | `/food-items` | JWT | List / add pantry items |
 | PUT / DELETE | `/food-items/:id` | JWT | Edit (name, expiry) / remove a pantry item |
 | GET / PUT | `/meals` | JWT | Read / replace the meal plan |
+| GET / POST | `/food-logs` | JWT | What was eaten on `?date=`; add an entry with its nutrients |
+| DELETE | `/food-logs/:id` | JWT | Remove an intake entry |
 
 Medicines carry an optional `duration` ("8 Days") and `start_date`, which the
 app turns into a course with an end. On startup the service adds those two

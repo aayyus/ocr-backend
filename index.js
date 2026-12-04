@@ -105,6 +105,18 @@ async function ensureSchema() {
         PRIMARY KEY (id),
         KEY by_user (user_email)
       )`);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS food_logs (
+        id INT NOT NULL AUTO_INCREMENT,
+        user_email VARCHAR(255) NOT NULL,
+        log_date DATE NOT NULL,
+        name VARCHAR(255) NOT NULL,
+        amount VARCHAR(40) NOT NULL DEFAULT '',
+        nutrition TEXT NOT NULL,
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        PRIMARY KEY (id),
+        KEY by_user_day (user_email, log_date)
+      )`);
     schema.food = true;
   } catch (err) {
     console.warn('Food tables unavailable (pantry and meal plan disabled):', err.message);
@@ -954,6 +966,73 @@ app.delete('/food-items/:id', authenticateToken, async (req, res) => {
       [req.params.id, req.user.email]
     );
     if (!result.affectedRows) return res.status(404).json({ error: 'Item not found' });
+    res.json({ message: 'Deleted' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// Intake log: what was eaten on a day, with the nutrients for the amount
+// eaten already worked out by the app. The server stores and returns them; the
+// daily totals are a sum the app does, so they always match what is on screen.
+const NUTRIENT_KEYS = ['energyKcal', 'protein', 'carbohydrate', 'sugar', 'fat', 'saturatedFat', 'fibre', 'sodiumMg'];
+
+app.get('/food-logs', authenticateToken, async (req, res) => {
+  if (!schema.food) return res.json([]);
+  if (!ISO_DATE.test(req.query.date || '')) {
+    return res.status(400).json({ error: 'date must be YYYY-MM-DD' });
+  }
+  try {
+    const [rows] = await pool.execute(
+      'SELECT id, log_date, name, amount, nutrition FROM food_logs WHERE user_email = ? AND log_date = ? ORDER BY id',
+      [req.user.email, req.query.date]
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+app.post('/food-logs', authenticateToken, async (req, res) => {
+  if (!schema.food) return res.status(503).json({ error: 'Food tracking is not available on this server' });
+  const name = typeof req.body.name === 'string' ? req.body.name.trim().slice(0, 255) : '';
+  if (!name) return res.status(400).json({ error: 'A name is required' });
+  if (!ISO_DATE.test(req.body.date || '')) {
+    return res.status(400).json({ error: 'date must be YYYY-MM-DD' });
+  }
+
+  // Keep only known nutrients with sane numeric values.
+  const nutrition = {};
+  for (const key of NUTRIENT_KEYS) {
+    const value = req.body.nutrition?.[key];
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 0 && value < 1000000) {
+      nutrition[key] = Math.round(value * 10) / 10;
+    }
+  }
+  const amount = typeof req.body.amount === 'string' ? req.body.amount.trim().slice(0, 40) : '';
+
+  try {
+    const [result] = await pool.execute(
+      'INSERT INTO food_logs (user_email, log_date, name, amount, nutrition) VALUES (?, ?, ?, ?, ?)',
+      [req.user.email, req.body.date, name, amount, JSON.stringify(nutrition)]
+    );
+    res.json({ id: result.insertId, log_date: req.body.date, name, amount, nutrition: JSON.stringify(nutrition) });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+app.delete('/food-logs/:id', authenticateToken, async (req, res) => {
+  if (!schema.food) return res.status(503).json({ error: 'Food tracking is not available on this server' });
+  try {
+    const [result] = await pool.execute(
+      'DELETE FROM food_logs WHERE id = ? AND user_email = ?',
+      [req.params.id, req.user.email]
+    );
+    if (!result.affectedRows) return res.status(404).json({ error: 'Entry not found' });
     res.json({ message: 'Deleted' });
   } catch (err) {
     console.error(err);
