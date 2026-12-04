@@ -109,6 +109,7 @@ that means setting the service runtime to **Docker**.
 | GET / PUT | `/meals` | JWT | Read / replace the meal plan |
 | GET / POST | `/food-logs` | JWT | What was eaten on `?date=`; add an entry with its nutrients |
 | DELETE | `/food-logs/:id` | JWT | Remove an intake entry |
+| GET | `/nearby?lat=&lon=&type=` | JWT | Hospitals, pharmacies, food places or grocers near a point (OpenStreetMap). The position is not stored or logged. |
 
 Medicines carry an optional `duration` ("8 Days") and `start_date`, which the
 app turns into a course with an end. On startup the service adds those two

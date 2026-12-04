@@ -79,6 +79,12 @@ const LABEL_PROMPT = `You read photos of packaged food and return what is printe
 Rules:
 - Report only what is visibly printed. Never fill a value from what you know
   about the product; if it is not in the photo, use null (or "" / []).
+- Naming is the one exception to "only what is printed". If the product name
+  is in the photo, use it. If it is not (a photo of just the nutrition table
+  or the ingredients), give a short best guess of what the product is from
+  what you can see -- the ingredients, the nutrition profile, any brand mark
+  -- such as "Chocolate sandwich biscuits" or "Instant noodles", and set
+  "nameGuessed" true. For a non-food photo use "Unknown item".
 - Labels are often in several languages. Prefer English text when the same
   information is printed in English; otherwise translate ingredient names to
   English.
@@ -99,7 +105,9 @@ Rules:
 Reply with JSON only, in exactly this shape:
 {
   "isFoodLabel": boolean,
-  "name": string,                  // product name if visible, else ""
+  "name": string,                  // see the naming rule above; never ""
+  "nameGuessed": boolean,
+  "servingSizeG": number | null,   // grams (or ml) in one serving, if printed
   "expiry": string | null,         // "YYYY-MM-DD"
   "manufactured": string | null,   // "YYYY-MM-DD"
   "expiryCalculated": boolean,
@@ -310,6 +318,11 @@ function parseLabel(text) {
   return {
     isFoodLabel: data.isFoodLabel !== false,
     name: str(data.name).slice(0, 255),
+    nameGuessed: data.nameGuessed === true,
+    servingSizeG:
+      typeof data.servingSizeG === 'number' && data.servingSizeG > 0 && data.servingSizeG < 2000
+        ? Math.round(data.servingSizeG * 10) / 10
+        : null,
     expiry: isoDate(data.expiry),
     manufactured: isoDate(data.manufactured),
     expiryCalculated: data.expiryCalculated === true,

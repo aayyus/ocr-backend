@@ -754,6 +754,8 @@ app.post('/food/scan-label', authenticateToken, async (req, res) => {
       return res.json({
         text: '',
         name: d.name,
+        nameGuessed: d.nameGuessed,
+        servingSizeG: d.servingSizeG,
         dates: {
           expiry: d.expiry,
           manufactured: d.manufactured,
@@ -891,6 +893,99 @@ app.get('/food/barcode/:code', authenticateToken, async (req, res) => {
   }
 });
 
+// --- Nearby places ---------------------------------------------------------
+//
+// Hospitals, pharmacies and places to eat or buy food near a point, from
+// OpenStreetMap through the public Overpass API: free, no key. Coverage is
+// whatever volunteers have mapped, so a quiet list means "not mapped", not
+// "nothing there" -- the app says so.
+
+const PLACE_TYPES = {
+  hospital: '["amenity"~"^(hospital|clinic|doctors)$"]',
+  pharmacy: '["amenity"="pharmacy"]',
+  food: '["amenity"~"^(restaurant|cafe|fast_food|food_court)$"]',
+  grocery: '["shop"~"^(supermarket|convenience|greengrocer|grocery)$"]',
+};
+const OVERPASS_HOSTS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+];
+
+function metresBetween(lat1, lon1, lat2, lon2) {
+  const rad = d => (d * Math.PI) / 180;
+  const a =
+    Math.sin(rad(lat2 - lat1) / 2) ** 2 +
+    Math.cos(rad(lat1)) * Math.cos(rad(lat2)) * Math.sin(rad(lon2 - lon1) / 2) ** 2;
+  return Math.round(6371000 * 2 * Math.asin(Math.sqrt(a)));
+}
+
+app.get('/nearby', authenticateToken, async (req, res) => {
+  const lat = Number(req.query.lat);
+  const lon = Number(req.query.lon);
+  const filter = PLACE_TYPES[req.query.type];
+  const radius = Math.min(Math.max(Number(req.query.radius) || 3000, 500), 20000);
+  if (!filter) return res.status(400).json({ error: 'Unknown place type' });
+  if (!Number.isFinite(lat) || !Number.isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) {
+    return res.status(400).json({ error: 'lat and lon are required' });
+  }
+
+  // A person's position is sensitive: it is used for this one query and is
+  // never stored or written to the log.
+  const query = `[out:json][timeout:20];nwr(around:${radius},${lat},${lon})${filter};out center tags 80;`;
+
+  let payload = null;
+  for (const host of OVERPASS_HOSTS) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 22000);
+    try {
+      const response = await fetch(host, {
+        method: 'POST',
+        signal: controller.signal,
+        headers: {
+          'Content-Type': 'application/x-www-form-urlencoded',
+          'User-Agent': 'prescription-reminder-app/1.0',
+        },
+        body: 'data=' + encodeURIComponent(query),
+      });
+      if (response.ok) {
+        payload = await response.json();
+        break;
+      }
+    } catch {
+      // Try the next mirror.
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  if (!payload) return res.status(502).json({ error: 'The map service is not answering. Try again shortly.' });
+
+  const places = (payload.elements || [])
+    .map(el => {
+      const t = el.tags || {};
+      const pLat = el.lat ?? el.center?.lat;
+      const pLon = el.lon ?? el.center?.lon;
+      if (!t.name || pLat === undefined || pLon === undefined) return null;
+      return {
+        id: `${el.type}/${el.id}`,
+        name: t.name,
+        kind: (t.amenity || t.shop || '').replace(/_/g, ' '),
+        distanceM: metresBetween(lat, lon, pLat, pLon),
+        lat: pLat,
+        lon: pLon,
+        address: [t['addr:housenumber'], t['addr:street'], t['addr:suburb'] || t['addr:city']]
+          .filter(Boolean).join(' ') || undefined,
+        phone: t.phone || t['contact:phone'] || undefined,
+        openingHours: t.opening_hours || undefined,
+        emergency: t.emergency === 'yes' || undefined,
+      };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.distanceM - b.distanceM)
+    .slice(0, 30);
+
+  res.json({ places, radius, source: 'OpenStreetMap' });
+});
+
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 // Pantry: packaged food the user is tracking, mainly for its expiry date
@@ -947,8 +1042,10 @@ app.put('/food-items/:id', authenticateToken, async (req, res) => {
 
   try {
     const [result] = await pool.execute(
-      'UPDATE food_items SET name = ?, expiry_date = ? WHERE id = ? AND user_email = ?',
-      [f.name, f.expiry, req.params.id, req.user.email]
+      // Details are replaced only when sent: a later photo of the same pack can
+      // add the nutrition panel to an item saved from its expiry date alone.
+      'UPDATE food_items SET name = ?, expiry_date = ?, details = COALESCE(?, details) WHERE id = ? AND user_email = ?',
+      [f.name, f.expiry, f.details, req.params.id, req.user.email]
     );
     if (!result.affectedRows) return res.status(404).json({ error: 'Item not found' });
     res.json({ message: 'Saved' });
