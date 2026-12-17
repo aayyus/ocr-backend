@@ -269,9 +269,9 @@ async function prepare(input) {
 }
 
 /** One generateContent call to one model. */
-async function callModel(model, jpeg, prompt, json) {
+async function callModel(model, jpeg, prompt, json, timeoutMs = TIMEOUT_MS) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
     const response = await fetch(endpoint(model), {
       method: 'POST',
@@ -328,7 +328,7 @@ async function callModel(model, jpeg, prompt, json) {
  * Ask each model in turn until one answers. Resolves {ok, text, model} or
  * {ok:false, reason} listing what every attempt said.
  */
-async function generate(input, prompt, json) {
+async function generate(input, prompt, json, opts = {}) {
   if (!isAvailable()) return { ok: false, reason: 'GEMINI_API_KEY not configured' };
 
   let jpeg;
@@ -339,14 +339,14 @@ async function generate(input, prompt, json) {
   }
 
   const reasons = [];
-  for (const model of MODELS) {
-    let result = await callModel(model, jpeg, prompt, json);
+  for (const model of opts.models || MODELS) {
+    let result = await callModel(model, jpeg, prompt, json, opts.timeoutMs);
     // "Overloaded" usually clears within a second or two, so it earns one
     // more try on the same model before moving on.
     if (!result.ok && result.status === 503) {
       reasons.push(result.reason);
       await new Promise(resolve => setTimeout(resolve, RETRY_WAIT_MS));
-      result = await callModel(model, jpeg, prompt, json);
+      result = await callModel(model, jpeg, prompt, json, opts.timeoutMs);
     }
     if (result.ok) return result;
     reasons.push(result.reason);
@@ -637,7 +637,9 @@ const KINDS = ['prescription', 'medicine', 'food_label', 'meal', 'diet_chart', '
 
 /** What kind of photo this is, so one camera can read anything. */
 async function classify(input) {
-  const result = await generate(input, CLASSIFY_PROMPT, true);
+  // Only a quick look: the fast model, a short wait. If it fails, the app
+  // just asks the person what the photo is.
+  const result = await generate(input, CLASSIFY_PROMPT, true, { models: MODELS.slice(0, 1), timeoutMs: 12000 });
   if (!result.ok) return result;
   try {
     const d = JSON.parse(stripFence(result.text));

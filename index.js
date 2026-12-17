@@ -565,6 +565,13 @@ app.post('/upload', authenticateToken, (req, res) => {
       console.warn(`${name} reader unavailable, falling back:`, result.reason);
     }
 
+    // A medicine pack needs a vision model; the text fallback below is built
+    // for prescription lists and would read the batch number and MRP as
+    // medicines. Better to say "try again".
+    if (req.body && req.body.kind === 'medicine') {
+      return res.status(503).json({ error: 'Could not read the medicine right now. Try again in a moment.' });
+    }
+
     try {
       // Text source, best available first; the same reader the food routes use.
       const { text, source, confidence, psm, preprocessed, fallbackReason } =

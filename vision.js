@@ -110,8 +110,12 @@ Rules:
   diagnosis, complaints, and advice sections.
 - Keep dosage notation as written -- "1-0-1", "BD", "TDS" and "1 Morning,
   1 Night" all mean something specific to the person reading it later.
-- If the image is not a prescription, set isPrescription false and return an
-  empty medicines list.`;
+- A photo of medicine packaging (a box, blister strip, bottle or label) counts
+  too: set isPrescription true and list that medicine with its strength in the
+  name (e.g. "Paracetamol 500 mg"); leave dosage empty unless the pack states
+  how to take it.
+- If the image shows neither a prescription nor medicine packaging, set
+  isPrescription false and return an empty medicines list.`;
 
 let client = null;
 
