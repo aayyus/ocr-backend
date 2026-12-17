@@ -81,6 +81,12 @@ const schema = { courseColumns: false, doseLogs: false, food: false, profiles: f
 // Nothing existing is altered or dropped, so older deployments of this service
 // keep working against the same database.
 const schemaErrors = [];
+
+// A feature whose tables are not ready answers "try again", never an empty
+// list: an empty list reads as "your data is gone" and the app would show it.
+function dataUnavailable(res) {
+  return res.status(503).json({ error: 'Your data is temporarily unavailable. Try again in a minute.' });
+}
 async function ensureSchema() {
   schemaErrors.length = 0;
   try {
@@ -284,6 +290,18 @@ let pool;
     });
     console.log('✅ Connected to MySQL');
     await ensureSchema();
+    // A database that is briefly unreachable at boot (or a cold managed
+    // database) used to switch features off until the next restart, so the
+    // app showed empty lists as if the data were gone. Keep retrying until
+    // every setup step has succeeded.
+    const retry = async (wait) => {
+      if (!schemaErrors.length) return;
+      await new Promise(r => setTimeout(r, wait));
+      console.warn(`Retrying database setup (${schemaErrors.length} step(s) failed)`);
+      await ensureSchema();
+      retry(Math.min(wait * 2, 5 * 60 * 1000));
+    };
+    retry(10000);
   } catch (err) {
     console.error('❌ MySQL connection error:', err);
     process.exit(1);
@@ -827,7 +845,7 @@ app.delete('/delete-medicine/:id', authenticateToken, async (req, res) => {
 
 // Doses logged on or after ?from=YYYY-MM-DD (defaults to the last 30 days)
 app.get('/dose-logs', authenticateToken, async (req, res) => {
-  if (!schema.doseLogs) return res.json([]);
+  if (!schema.doseLogs) return dataUnavailable(res);
   const from = ISO_DATE.test(req.query.from || '') ? req.query.from : null;
 
   try {
@@ -1403,7 +1421,7 @@ const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 // Pantry: packaged food the user is tracking, mainly for its expiry date
 app.get('/food-items', authenticateToken, async (req, res) => {
-  if (!schema.food) return res.json([]);
+  if (!schema.food) return dataUnavailable(res);
   try {
     const [rows] = await pool.execute(
       `SELECT id, name, expiry_date, barcode, details FROM food_items
@@ -1515,7 +1533,7 @@ async function rememberFood(email, { barcode, name, details }) {
 }
 
 app.get('/saved-foods', authenticateToken, async (req, res) => {
-  if (!schema.food) return res.json([]);
+  if (!schema.food) return dataUnavailable(res);
   try {
     const [rows] = await pool.execute(
       'SELECT id, barcode, name, details FROM saved_foods WHERE user_email = ? ORDER BY last_used DESC, id DESC LIMIT 200',
@@ -1559,7 +1577,7 @@ app.delete('/saved-foods/:id', authenticateToken, async (req, res) => {
 const NUTRIENT_KEYS = ['energyKcal', 'protein', 'carbohydrate', 'sugar', 'fat', 'saturatedFat', 'fibre', 'sodiumMg'];
 
 app.get('/food-logs', authenticateToken, async (req, res) => {
-  if (!schema.food) return res.json([]);
+  if (!schema.food) return dataUnavailable(res);
   if (!ISO_DATE.test(req.query.date || '')) {
     return res.status(400).json({ error: 'date must be YYYY-MM-DD' });
   }
@@ -1622,7 +1640,7 @@ app.delete('/food-logs/:id', authenticateToken, async (req, res) => {
 
 // Meal plan: named meals at a time of day, reminded daily
 app.get('/meals', authenticateToken, async (req, res) => {
-  if (!schema.food) return res.json([]);
+  if (!schema.food) return dataUnavailable(res);
   try {
     const [rows] = await pool.execute(
       'SELECT id, name, time, description FROM meals WHERE user_email = ? ORDER BY time, id',
@@ -1680,7 +1698,7 @@ app.put('/meals', authenticateToken, async (req, res) => {
 // --- Profiles --------------------------------------------------------------
 
 app.get('/profiles', authenticateToken, async (req, res) => {
-  if (!schema.profiles) return res.json([]);
+  if (!schema.profiles) return dataUnavailable(res);
   try {
     const [rows] = await pool.execute(
       'SELECT id, name, relation FROM profiles WHERE user_email = ? ORDER BY id',
@@ -1756,7 +1774,7 @@ const crypto = require('crypto');
 const html = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 app.get('/share-links', authenticateToken, async (req, res) => {
-  if (!schema.sharing) return res.json([]);
+  if (!schema.sharing) return dataUnavailable(res);
   try {
     const [rows] = await pool.execute(
       'SELECT token, profile_id, label, expires_at FROM share_links WHERE user_email = ? AND expires_at > NOW() ORDER BY created_at DESC',
@@ -1896,7 +1914,7 @@ app.post('/lab-reports/scan', authenticateToken, async (req, res) => {
 });
 
 app.get('/lab-reports', authenticateToken, async (req, res) => {
-  if (!schema.labs) return res.json([]);
+  if (!schema.labs) return dataUnavailable(res);
   try {
     const [rows] = await pool.execute(
       'SELECT id, report_date, title, results FROM lab_reports WHERE user_email = ? ORDER BY report_date IS NULL, report_date DESC, id DESC LIMIT 100',
@@ -2109,7 +2127,7 @@ app.post('/voice-command', authenticateToken, async (req, res) => {
 // --- Profile picture ---------------------------------------------------------
 
 app.get('/profile/avatar', authenticateToken, async (req, res) => {
-  if (!schema.avatars) return res.json({ image: null });
+  if (!schema.avatars) return dataUnavailable(res);
   try {
     const [rows] = await pool.execute('SELECT image FROM user_avatars WHERE user_email = ?', [req.user.email]);
     res.json({ image: rows.length ? rows[0].image : null });
@@ -2163,7 +2181,7 @@ app.delete('/profile/avatar', authenticateToken, async (req, res) => {
 const normEmail = v => (typeof v === 'string' ? v.trim().toLowerCase().slice(0, 255) : '');
 
 app.get('/care-links', authenticateToken, async (req, res) => {
-  if (!schema.careLinks) return res.json({ outgoing: [], incoming: [] });
+  if (!schema.careLinks) return dataUnavailable(res);
   const me = normEmail(req.user.email);
   try {
     const [out] = await pool.execute(
