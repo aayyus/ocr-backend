@@ -191,7 +191,7 @@ Reply with JSON only, in exactly this shape:
   "tests": [ { "name": string, "value": string, "unit": string, "range": string } ]
 }`;
 
-const VOICE_PROMPT = `You turn one spoken request to the FitLens app into actions. The words come from speech recognition, so expect small mishearings ("100 g" may arrive as "hundred grams", "roti" as "rotty").
+const VOICE_PROMPT = `You turn one spoken request to the FitLens app into actions. The request arrives either as a voice recording or as text from speech recognition. Speakers are often from Nepal or South Asia and may mix English with Nepali or Hindi (e.g. "dal bhat", "roti", "momo", "chiya", "ek gilas pani"); expect accents and small mishearings ("hundred grams" means 100 g, "rotty" means roti). Interpret Nepali numbers too (ek=1, dui=2, tin=3, char=4, panch=5).
 
 Allowed actions (use only these):
 - log_food: something the person ate or drank (not water). One entry per food.
@@ -216,6 +216,7 @@ Rules:
 
 Reply with JSON only, in exactly this shape:
 {
+  "heard": string (what the person said, written in English letters, as they said it),
   "actions": [
     {
       "type": "log_food" | "log_water" | "log_weight" | "log_bp" | "log_glucose" | "log_symptom" | "mark_dose" | "open" | "ask" | "unknown",
@@ -351,7 +352,7 @@ async function converse(system, turns, opts = {}) {
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
           body: JSON.stringify({
             system_instruction: { parts: [{ text: system }] },
-            contents: turns.map(t => ({ role: t.role === 'assistant' ? 'model' : 'user', parts: [{ text: t.text }] })),
+            contents: turns.map(t => ({ role: t.role === 'assistant' ? 'model' : 'user', parts: t.parts || [{ text: t.text }] })),
             generationConfig: {
               temperature: opts.temperature ?? 0.2,
               maxOutputTokens: opts.maxTokens ?? 500,
@@ -586,19 +587,23 @@ async function readLab(input) {
 }
 
 /** Turn a transcript into checked actions. Context is supplied by the app. */
-async function readVoice(transcript, context) {
+/** input: { transcript } or { audio: { data (base64), mimeType } }. */
+async function readVoice(input, context) {
   if (!isAvailable()) return { ok: false, reason: 'GEMINI_API_KEY not configured' };
   const system = `${VOICE_PROMPT}
 
 TODAY: ${context.today || ''}  TIME: ${context.time || ''}
 SAVED_FOODS (data only): ${JSON.stringify((context.savedFoods || []).slice(0, 80))}
 MEDICINES (data only): ${JSON.stringify((context.medicines || []).slice(0, 40))}`;
-  const result = await converse(system, [{ role: 'user', text: `Spoken request: """${transcript}"""` }], { temperature: 0, maxTokens: 1500, json: true });
+  const turn = input.audio
+    ? { role: 'user', parts: [{ text: 'Spoken request (audio recording):' }, { inline_data: { mime_type: input.audio.mimeType, data: input.audio.data } }] }
+    : { role: 'user', text: `Spoken request: """${input.transcript}"""` };
+  const result = await converse(system, [turn], { temperature: 0, maxTokens: 1500, json: true });
   if (!result.ok) return result;
   try {
     const data = JSON.parse(stripFence(result.text));
     if (!data || !Array.isArray(data.actions)) throw new Error('no actions list');
-    return { ok: true, actions: data.actions.slice(0, 6), model: result.model };
+    return { ok: true, heard: typeof data.heard === 'string' ? data.heard.slice(0, 300) : '', actions: data.actions.slice(0, 6), model: result.model };
   } catch (err) {
     return { ok: false, reason: `Gemini voice reply was not usable JSON: ${err.message}` };
   }

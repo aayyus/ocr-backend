@@ -29,6 +29,7 @@ if (!SECRET_KEY) {
 }
 
 // Middleware
+app.use('/voice-command', express.json({ limit: '2mb' })); // a voice clip, base64
 app.use(express.json({ limit: '1mb' })); // Parse JSON bodies; 1 MB fits a device backup
 
 // Behind Render's proxy the caller's address is in X-Forwarded-For.
@@ -1937,7 +1938,13 @@ const voiceHits = new Map();
 app.post('/voice-command', authenticateToken, async (req, res) => {
   if (!gemini.isAvailable()) return res.status(503).json({ error: 'Voice commands are not set up on this server' });
   const transcript = typeof req.body.transcript === 'string' ? req.body.transcript.trim().slice(0, 400) : '';
-  if (!transcript) return res.status(400).json({ error: 'Say something first' });
+  const AUDIO_TYPES = ['audio/mp4', 'audio/m4a', 'audio/aac', 'audio/wav', 'audio/webm', 'audio/ogg', 'audio/mpeg'];
+  const a = req.body.audio;
+  const audio = a && typeof a.data === 'string' && AUDIO_TYPES.includes(a.mimeType) && a.data.length > 200 && a.data.length < 1_900_000
+    && /^[A-Za-z0-9+/=]+$/.test(a.data.slice(0, 2000))
+    ? { data: a.data, mimeType: a.mimeType === 'audio/m4a' ? 'audio/mp4' : a.mimeType }
+    : null;
+  if (!transcript && !audio) return res.status(400).json({ error: 'Say something first' });
 
   const now = Date.now();
   const hit = voiceHits.get(req.user.email);
@@ -1949,7 +1956,7 @@ app.post('/voice-command', authenticateToken, async (req, res) => {
   }
 
   const list = (v, n) => (Array.isArray(v) ? v.filter(x => typeof x === 'string').map(x => x.slice(0, 80)).slice(0, n) : []);
-  const result = await gemini.readVoice(transcript, {
+  const result = await gemini.readVoice(audio ? { audio } : { transcript }, {
     today: typeof req.body.today === 'string' ? req.body.today.slice(0, 10) : '',
     time: typeof req.body.time === 'string' ? req.body.time.slice(0, 5) : '',
     savedFoods: list(req.body.savedFoods, 80),
@@ -1959,7 +1966,7 @@ app.post('/voice-command', authenticateToken, async (req, res) => {
     console.warn('Voice command failed:', result.reason);
     return res.status(502).json({ error: 'Could not understand that right now. Try again in a moment.' });
   }
-  res.json({ actions: result.actions, model: result.model });
+  res.json({ heard: result.heard || transcript, actions: result.actions, model: result.model });
 });
 
 // --- Profile picture ---------------------------------------------------------
