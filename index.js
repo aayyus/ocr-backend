@@ -29,7 +29,7 @@ if (!SECRET_KEY) {
 }
 
 // Middleware
-app.use(express.json()); // Parse JSON bodies
+app.use(express.json({ limit: '1mb' })); // Parse JSON bodies; 1 MB fits a device backup
 
 // Behind Render's proxy the caller's address is in X-Forwarded-For.
 app.set('trust proxy', 1);
@@ -74,7 +74,7 @@ const dbConfig = {
 // columns, so each feature checks its flag and degrades instead of failing a
 // query if the migration below could not run (for example, a database user
 // without ALTER rights).
-const schema = { courseColumns: false, doseLogs: false, food: false, profiles: false, sharing: false, labs: false };
+const schema = { courseColumns: false, doseLogs: false, food: false, profiles: false, sharing: false, labs: false, backups: false };
 
 // Additive, idempotent migration: nullable columns and a new table only.
 // Nothing existing is altered or dropped, so older deployments of this service
@@ -148,6 +148,22 @@ async function ensureSchema() {
     schema.labs = true;
   } catch (err) {
     console.warn('Lab reports unavailable:', err.message);
+  }
+
+  // A copy of what the app keeps only on the phone (readings, symptoms,
+  // tablet counts, the emergency card ...), so reinstalling the app or
+  // moving to a new phone does not lose it. One row per account.
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS device_backups (
+        user_email VARCHAR(255) NOT NULL,
+        data MEDIUMTEXT NOT NULL,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY (user_email)
+      )`);
+    schema.backups = true;
+  } catch (err) {
+    console.warn('Device backups unavailable:', err.message);
   }
 
   try {
@@ -290,7 +306,7 @@ app.get('/health', (_req, res) => {
         : 'none',
     features: {
       courses: schema.courseColumns, doseLogs: schema.doseLogs, food: schema.food,
-      profiles: schema.profiles, sharing: schema.sharing, labs: schema.labs,
+      profiles: schema.profiles, sharing: schema.sharing, labs: schema.labs, backups: schema.backups,
     },
   });
 });
@@ -1829,6 +1845,54 @@ app.post('/assistant', authenticateToken, async (req, res) => {
   res.json({ reply: result.text.slice(0, 2000), model: result.model });
 });
 
+// --- Device backup -----------------------------------------------------------
+
+const BACKUP_MAX_BYTES = 900 * 1024;
+
+app.get('/device-backup', authenticateToken, async (req, res) => {
+  if (!schema.backups) return res.status(503).json({ error: 'Backups are not available on this server' });
+  try {
+    const [rows] = await pool.execute(
+      'SELECT data, updated_at FROM device_backups WHERE user_email = ?',
+      [req.user.email]
+    );
+    if (!rows.length) return res.json({ backup: null });
+    res.json({ backup: JSON.parse(rows[0].data), updatedAt: rows[0].updated_at });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+app.put('/device-backup', authenticateToken, async (req, res) => {
+  if (!schema.backups) return res.status(503).json({ error: 'Backups are not available on this server' });
+  const backup = req.body?.backup;
+  // Only a plain object of string values (each the raw text the app stored).
+  if (!backup || typeof backup !== 'object' || Array.isArray(backup) || typeof backup.keys !== 'object' || backup.keys === null) {
+    return res.status(400).json({ error: 'Invalid backup' });
+  }
+  for (const [key, value] of Object.entries(backup.keys)) {
+    if (!/^[a-z_]{1,40}$/.test(key) || typeof value !== 'string') {
+      return res.status(400).json({ error: 'Invalid backup' });
+    }
+  }
+  const data = JSON.stringify({ version: 1, keys: backup.keys });
+  if (Buffer.byteLength(data) > BACKUP_MAX_BYTES) {
+    return res.status(413).json({ error: 'Backup too large' });
+  }
+  try {
+    await pool.execute(
+      `INSERT INTO device_backups (user_email, data) VALUES (?, ?)
+         ON DUPLICATE KEY UPDATE data = VALUES(data)`,
+      [req.user.email, data]
+    );
+    res.json({ message: 'Saved' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
 // Delete the account and everything stored against it. Required wherever an
 // app lets people create an account, and the honest counterpart to collecting
 // health data at all.
@@ -1837,7 +1901,7 @@ app.delete('/account', authenticateToken, async (req, res) => {
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
-    for (const table of ['dose_logs', 'food_logs', 'saved_foods', 'food_items', 'meals', 'share_links', 'lab_reports', 'medicines', 'profiles']) {
+    for (const table of ['dose_logs', 'food_logs', 'saved_foods', 'food_items', 'meals', 'share_links', 'lab_reports', 'device_backups', 'medicines', 'profiles']) {
       try {
         await conn.execute(`DELETE FROM ${table} WHERE user_email = ?`, [email]);
       } catch (err) {
