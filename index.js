@@ -975,29 +975,6 @@ app.post('/food/scan-label', authenticateToken, async (req, res) => {
   if (gemini.isAvailable()) {
     const result = await gemini.readLabel(buffer);
     if (result.ok) return res.json(labelResponse(result.data, result.model));
-    if (false) {
-      const d = result.data;
-      return res.json({
-        text: '',
-        name: d.name,
-        nameGuessed: d.nameGuessed,
-        servingSizeG: d.servingSizeG,
-        dates: {
-          expiry: d.expiry,
-          manufactured: d.manufactured,
-          source: d.expiry ? (d.expiryCalculated ? 'calculated' : 'printed') : null,
-          type: d.dateType,
-        },
-        nutrition: d.nutrition,
-        nutritionBasis: d.nutritionBasis,
-        ingredients: d.ingredients,
-        // Union with a plain word search of the ingredients: for allergens a
-        // false alarm is cheap and a miss is not.
-        allergens: [...new Set([...d.allergens, ...food.detectAllergens(d.ingredients)])],
-        isFoodLabel: d.isFoodLabel,
-        meta: { reader: 'gemini', model: result.model },
-      });
-    }
     modelFailure = result.reason;
     console.warn('Gemini label reader failed, falling back to text:', result.reason);
   }
