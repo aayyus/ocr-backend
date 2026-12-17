@@ -969,6 +969,21 @@ app.post('/food/scan-label', authenticateToken, async (req, res) => {
 
 // Estimate a plate of food from a photo. Unlike a label there is nothing
 // printed to read, so this needs the vision model and has no text fallback.
+// One camera for everything: say what the photo is, then the app sends it to
+// the matching reader (or asks, when it could be either of two things).
+app.post('/scan/classify', authenticateToken, async (req, res) => {
+  const buffer = await receiveImage(req, res);
+  if (!buffer) return;
+  if (!gemini.isAvailable()) return res.status(503).json({ error: 'Automatic scanning is not set up on this server' });
+  const result = await gemini.classify(buffer);
+  if (!result.ok) {
+    console.warn('Classify failed:', result.reason);
+    return res.status(502).json({ error: 'Could not look at that photo right now. Try again.' });
+  }
+  const { ok, ...rest } = result;
+  res.json(rest);
+});
+
 app.post('/food/scan-meal', authenticateToken, async (req, res) => {
   const buffer = await receiveImage(req, res);
   if (!buffer) return;

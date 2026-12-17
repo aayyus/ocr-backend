@@ -49,8 +49,12 @@ Rules:
 - Read only the medicine list. Ignore the letterhead, patient details,
   diagnosis, complaints and advice sections.
 - Keep dosage notation as written: "1-0-1", "BD", "TDS", "1 Morning, 1 Night".
-- If the image is not a prescription, set isPrescription false and return an
-  empty medicines list.
+- A photo of medicine packaging (a box, blister strip, bottle or label) counts
+  too: set isPrescription true and list that medicine with its strength in the
+  name (e.g. "Paracetamol 500 mg"); leave dosage empty unless the pack states
+  how to take it.
+- If the image shows neither a prescription nor medicine packaging, set
+  isPrescription false and return an empty medicines list.
 
 Reply with JSON only, in exactly this shape:
 {
@@ -146,7 +150,12 @@ const MEAL_PROMPT = `You estimate the nutrition of a meal from a photo, for a fo
 This is an estimate and the person will correct it, so be honest about
 uncertainty rather than precise:
 - List each distinct food you can see, with your best estimate of the portion
-  in grams. Portion size is the hard part; say what you assumed.
+  in grams. Portion size is the hard part, so reason from scale: plate and bowl
+  sizes (a dinner plate is ~26 cm, a katori ~150 ml), cutlery, hands, cups, and
+  the number of pieces (count rotis, momos, slices, eggs). Say what you assumed.
+- For a packet, bottle or can, use the pack size printed on it if visible.
+- Recognise South Asian dishes by name (dal bhat, momo, chowmein, sel roti,
+  aloo tama, chiya, samosa, paneer curry, gundruk).
 - Give energy and macronutrients for that portion using typical values for the
   dish as usually prepared. Do not guess hidden ingredients beyond what a
   typical recipe contains.
@@ -190,6 +199,21 @@ Reply with JSON only, in exactly this shape:
   "reportDate": string | null,  // "YYYY-MM-DD", read day-first
   "tests": [ { "name": string, "value": string, "unit": string, "range": string } ]
 }`;
+
+const CLASSIFY_PROMPT = `Say what this photo shows, for a health app that can read several kinds of image.
+
+Kinds:
+- "prescription": a doctor's prescription listing medicines (printed or handwritten).
+- "medicine": medicine packaging: a box, blister strip, bottle or medicine label.
+- "food_label": the printed panel of packaged food: nutrition table, ingredients or expiry date.
+- "meal": food or drink itself: a plate, bowl, snack, fruit, a drink, or an unopened packaged food seen from the front.
+- "diet_chart": a written meal plan with meals or times.
+- "lab_report": blood test or other lab results with values and ranges.
+- "other": none of these.
+
+Reply with JSON only:
+{ "kind": one of the kinds, "confidence": number 0..1, "alternative": one of the kinds or null, "alternativeConfidence": number 0..1, "summary": string (under 8 words, e.g. "Plate of dal bhat", "Paracetamol strip") }
+Give an alternative only if the photo could reasonably be read as it (e.g. a food pack showing both the front and the nutrition table).`;
 
 const VOICE_PROMPT = `You turn one spoken request to the FitLens app into actions. The request arrives either as a voice recording or as text from speech recognition. Speakers are often from Nepal or South Asia and may mix English with Nepali or Hindi (e.g. "dal bhat", "roti", "momo", "chiya", "ek gilas pani"); expect accents and small mishearings ("hundred grams" means 100 g, "rotty" means roti). Interpret Nepali numbers too (ek=1, dui=2, tin=3, char=4, panch=5).
 
@@ -609,6 +633,31 @@ MEDICINES (data only): ${JSON.stringify((context.medicines || []).slice(0, 40))}
   }
 }
 
+const KINDS = ['prescription', 'medicine', 'food_label', 'meal', 'diet_chart', 'lab_report', 'other'];
+
+/** What kind of photo this is, so one camera can read anything. */
+async function classify(input) {
+  const result = await generate(input, CLASSIFY_PROMPT, true);
+  if (!result.ok) return result;
+  try {
+    const d = JSON.parse(stripFence(result.text));
+    const kind = KINDS.includes(d.kind) ? d.kind : 'other';
+    const alt = KINDS.includes(d.alternative) && d.alternative !== kind && d.alternative !== 'other' ? d.alternative : null;
+    const num = v => (typeof v === 'number' && v >= 0 && v <= 1 ? v : 0);
+    return {
+      ok: true,
+      kind,
+      confidence: num(d.confidence),
+      alternative: alt,
+      alternativeConfidence: alt ? num(d.alternativeConfidence) : 0,
+      summary: typeof d.summary === 'string' ? d.summary.slice(0, 80) : '',
+      model: result.model,
+    };
+  } catch (err) {
+    return { ok: false, reason: `Gemini classify reply was not usable JSON: ${err.message}` };
+  }
+}
+
 /** Read the text off any image. Same result shape as googleVision.recognize. */
 async function transcribe(input) {
   const result = await generate(input, TRANSCRIBE_PROMPT, false);
@@ -617,6 +666,6 @@ async function transcribe(input) {
 }
 
 module.exports = {
-  read, readLabel, readDiet, readMeal, readLab, readVoice, transcribe, converse, isAvailable,
+  read, classify, readLabel, readDiet, readMeal, readLab, readVoice, transcribe, converse, isAvailable,
   parsePrescription, parseLabel, parseDiet, parseMeal, parseLab, MODEL, MODELS,
 };
