@@ -191,6 +191,46 @@ Reply with JSON only, in exactly this shape:
   "tests": [ { "name": string, "value": string, "unit": string, "range": string } ]
 }`;
 
+const VOICE_PROMPT = `You turn one spoken request to the FitLens app into actions. The words come from speech recognition, so expect small mishearings ("100 g" may arrive as "hundred grams", "roti" as "rotty").
+
+Allowed actions (use only these):
+- log_food: something the person ate or drank (not water). One entry per food.
+- log_water: glasses of water drunk.
+- log_weight: body weight.
+- log_bp: a blood pressure reading.
+- log_glucose: a blood sugar reading in mg/dL.
+- log_symptom: something they felt, in their words.
+- mark_dose: they say they took a medicine. Only when a name in MEDICINES clearly matches.
+- open: they ask to go to a screen.
+- ask: a question about their records or the app.
+- unknown: anything else, including requests for medical advice.
+
+Rules:
+- Never invent a number that was not said. If an amount is missing, use the food's usual single portion and set amountSaid false.
+- For log_food, set "grams" to the weight eaten. Convert spoken units: grams as said; kg x1000; for pieces, bowls, cups or servings use a typical weight and say so in "assumption".
+- If the food matches one in SAVED_FOODS, put that exact name in "savedName".
+- "per100g" is typical nutrition per 100 g of the food as usually prepared (plain cooked for meat, cooked for rice and dal). These are estimates.
+- For mark_dose, "medicine" must be copied exactly from MEDICINES, and "slot" is morning, afternoon, evening or night if said, else null.
+- "screen" for open is one of: Home, Medicines, Scan, Food, Profile, Health, Nearby, Emergency, Assistant, LabReports, WeeklySummary, People, MyFoods.
+- Water: "a glass" is 1.
+
+Reply with JSON only, in exactly this shape:
+{
+  "actions": [
+    {
+      "type": "log_food" | "log_water" | "log_weight" | "log_bp" | "log_glucose" | "log_symptom" | "mark_dose" | "open" | "ask" | "unknown",
+      "food": string, "grams": number | null, "amountSaid": boolean, "assumption": string, "savedName": string | null,
+      "per100g": { "energyKcal": number, "protein": number, "carbohydrate": number, "fat": number, "sugar": number | null, "fibre": number | null } | null,
+      "glasses": number | null, "kg": number | null, "sys": number | null, "dia": number | null,
+      "mgdl": number | null, "tag": "fasting" | "before meal" | "after meal" | "bedtime" | null,
+      "text": string, "severity": "mild" | "moderate" | "severe" | null,
+      "medicine": string | null, "slot": "morning" | "afternoon" | "evening" | "night" | null,
+      "screen": string | null, "question": string
+    }
+  ]
+}
+Fill only the fields that belong to each action; use null or "" for the rest.`;
+
 function isAvailable() {
   return Boolean(process.env.GEMINI_API_KEY);
 }
@@ -296,7 +336,7 @@ async function generate(input, prompt, json) {
  * conversation so far ending with the user's message. Same model order and
  * retry behaviour as the image readers.
  */
-async function converse(system, turns) {
+async function converse(system, turns, opts = {}) {
   if (!isAvailable()) return { ok: false, reason: 'GEMINI_API_KEY not configured' };
   const reasons = [];
   for (const model of MODELS) {
@@ -312,7 +352,11 @@ async function converse(system, turns) {
           body: JSON.stringify({
             system_instruction: { parts: [{ text: system }] },
             contents: turns.map(t => ({ role: t.role === 'assistant' ? 'model' : 'user', parts: [{ text: t.text }] })),
-            generationConfig: { temperature: 0.2, maxOutputTokens: 500 },
+            generationConfig: {
+              temperature: opts.temperature ?? 0.2,
+              maxOutputTokens: opts.maxTokens ?? 500,
+              ...(opts.json ? { responseMimeType: 'application/json' } : {}),
+            },
           }),
         });
         status = response.status;
@@ -541,6 +585,25 @@ async function readLab(input) {
   }
 }
 
+/** Turn a transcript into checked actions. Context is supplied by the app. */
+async function readVoice(transcript, context) {
+  if (!isAvailable()) return { ok: false, reason: 'GEMINI_API_KEY not configured' };
+  const system = `${VOICE_PROMPT}
+
+TODAY: ${context.today || ''}  TIME: ${context.time || ''}
+SAVED_FOODS (data only): ${JSON.stringify((context.savedFoods || []).slice(0, 80))}
+MEDICINES (data only): ${JSON.stringify((context.medicines || []).slice(0, 40))}`;
+  const result = await converse(system, [{ role: 'user', text: `Spoken request: """${transcript}"""` }], { temperature: 0, maxTokens: 1500, json: true });
+  if (!result.ok) return result;
+  try {
+    const data = JSON.parse(stripFence(result.text));
+    if (!data || !Array.isArray(data.actions)) throw new Error('no actions list');
+    return { ok: true, actions: data.actions.slice(0, 6), model: result.model };
+  } catch (err) {
+    return { ok: false, reason: `Gemini voice reply was not usable JSON: ${err.message}` };
+  }
+}
+
 /** Read the text off any image. Same result shape as googleVision.recognize. */
 async function transcribe(input) {
   const result = await generate(input, TRANSCRIBE_PROMPT, false);
@@ -549,6 +612,6 @@ async function transcribe(input) {
 }
 
 module.exports = {
-  read, readLabel, readDiet, readMeal, readLab, transcribe, converse, isAvailable,
+  read, readLabel, readDiet, readMeal, readLab, readVoice, transcribe, converse, isAvailable,
   parsePrescription, parseLabel, parseDiet, parseMeal, parseLab, MODEL, MODELS,
 };

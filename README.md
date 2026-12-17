@@ -70,6 +70,7 @@ downscaling cancels it.
 | `DB_HOST` / `DB_USER` / `DB_PASSWORD` / `DB_NAME` | yes | MySQL connection |
 | `ANTHROPIC_API_KEY` | no | Enables reader 1 (best quality, handwriting). |
 | `GEMINI_API_KEY` | no | Free key from aistudio.google.com/apikey. Reads handwriting; tried after Claude and before Google Vision, and also reads food labels and diet charts. On the free tier Google may use submitted images to improve its products. |
+| `GOOGLE_OAUTH_CLIENT_IDS` | no | Comma-separated Google OAuth client IDs (iOS, Android, web) that Google sign-in tokens may be issued to. Without it, Google sign-in is off. |
 | `GEMINI_MODEL` | no | Comma-separated models to try in order. Defaults to `gemini-3.5-flash-lite,gemini-flash-latest`. |
 | `GOOGLE_VISION_API_KEY` | no | Enables reader 2. Restrict the key to the Cloud Vision API. |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | no | Alternative to the above: the whole service-account key file as one value. Needed when an org policy blocks API key creation. |
@@ -112,6 +113,13 @@ that means setting the service runtime to **Docker**.
 | POST | `/food/scan-meal` | JWT | Estimate the foods and nutrition on a plate from a photo (needs `GEMINI_API_KEY`) |
 | POST | `/assistant` | JWT | Chat that answers from a snapshot of the user's own records sent by the app; refuses medical advice (needs `GEMINI_API_KEY`) |
 | GET / PUT | `/device-backup` | JWT | Copy of the data the app keeps only on the phone, so a reinstall or new phone restores it |
+| POST | `/voice-command` | JWT | Turn a spoken request (as text) into actions the app performs |
+| GET / PUT / DELETE | `/profile/avatar` | JWT | Profile picture (re-encoded to a 320 px JPEG) |
+| GET / POST | `/care-links` | JWT | Requests to follow another account's medicines, and requests from others |
+| POST | `/care-links/:id/accept` | JWT | The person asked accepts |
+| DELETE | `/care-links/:id` | JWT | Either side ends or declines a link |
+| GET | `/care-links/:id/summary` | JWT | Medicines and 14 days of dose marks of an account that accepted |
+| POST | `/auth/google` | — | Sign in or sign up with a Google ID token (needs `GOOGLE_OAUTH_CLIENT_IDS`) |
 | DELETE | `/account` | JWT | Delete the user and all their data |
 | GET / POST | `/profiles` | JWT | People whose medicines this account manages; `DELETE /profiles/:id` removes one with their medicines |
 | GET / POST | `/share-links` | JWT | Read-only links (1, 7 or 30 days); `DELETE /share-links/:token` revokes |

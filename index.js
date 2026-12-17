@@ -74,7 +74,7 @@ const dbConfig = {
 // columns, so each feature checks its flag and degrades instead of failing a
 // query if the migration below could not run (for example, a database user
 // without ALTER rights).
-const schema = { courseColumns: false, doseLogs: false, food: false, profiles: false, sharing: false, labs: false, backups: false };
+const schema = { courseColumns: false, doseLogs: false, food: false, profiles: false, sharing: false, labs: false, backups: false, avatars: false, careLinks: false };
 
 // Additive, idempotent migration: nullable columns and a new table only.
 // Nothing existing is altered or dropped, so older deployments of this service
@@ -164,6 +164,39 @@ async function ensureSchema() {
     schema.backups = true;
   } catch (err) {
     console.warn('Device backups unavailable:', err.message);
+  }
+
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS user_avatars (
+        user_email VARCHAR(255) NOT NULL,
+        image MEDIUMTEXT NOT NULL,
+        updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        PRIMARY KEY (user_email)
+      )`);
+    schema.avatars = true;
+  } catch (err) {
+    console.warn('Profile pictures unavailable:', err.message);
+  }
+
+  // One account asking to follow another's medicines. Nothing is shared until
+  // the other person accepts, and either side can end it at any time.
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS care_links (
+        id INT NOT NULL AUTO_INCREMENT,
+        requester_email VARCHAR(255) NOT NULL,
+        member_email VARCHAR(255) NOT NULL,
+        status VARCHAR(16) NOT NULL DEFAULT 'pending',
+        created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        accepted_at TIMESTAMP NULL,
+        PRIMARY KEY (id),
+        UNIQUE KEY one_link (requester_email, member_email),
+        KEY by_member (member_email)
+      )`);
+    schema.careLinks = true;
+  } catch (err) {
+    console.warn('Linked accounts unavailable:', err.message);
   }
 
   try {
@@ -307,6 +340,7 @@ app.get('/health', (_req, res) => {
     features: {
       courses: schema.courseColumns, doseLogs: schema.doseLogs, food: schema.food,
       profiles: schema.profiles, sharing: schema.sharing, labs: schema.labs, backups: schema.backups,
+      avatars: schema.avatars, careLinks: schema.careLinks, googleSignIn: googleClientIds().length > 0,
     },
   });
 });
@@ -1893,6 +1927,263 @@ app.put('/device-backup', authenticateToken, async (req, res) => {
   }
 });
 
+// --- Voice commands ----------------------------------------------------------
+//
+// The phone turns speech into text on the device; this turns the text into
+// actions the app then carries out (or, for doses, asks to confirm). Nothing
+// is changed here: the app makes each change itself, with an undo.
+
+const voiceHits = new Map();
+app.post('/voice-command', authenticateToken, async (req, res) => {
+  if (!gemini.isAvailable()) return res.status(503).json({ error: 'Voice commands are not set up on this server' });
+  const transcript = typeof req.body.transcript === 'string' ? req.body.transcript.trim().slice(0, 400) : '';
+  if (!transcript) return res.status(400).json({ error: 'Say something first' });
+
+  const now = Date.now();
+  const hit = voiceHits.get(req.user.email);
+  if (!hit || now - hit.start > 60 * 60 * 1000) {
+    if (voiceHits.size > 5000) voiceHits.clear();
+    voiceHits.set(req.user.email, { start: now, count: 1 });
+  } else if (++hit.count > 80) {
+    return res.status(429).json({ error: 'That is a lot of voice commands. Try again in a little while.' });
+  }
+
+  const list = (v, n) => (Array.isArray(v) ? v.filter(x => typeof x === 'string').map(x => x.slice(0, 80)).slice(0, n) : []);
+  const result = await gemini.readVoice(transcript, {
+    today: typeof req.body.today === 'string' ? req.body.today.slice(0, 10) : '',
+    time: typeof req.body.time === 'string' ? req.body.time.slice(0, 5) : '',
+    savedFoods: list(req.body.savedFoods, 80),
+    medicines: list(req.body.medicines, 40),
+  });
+  if (!result.ok) {
+    console.warn('Voice command failed:', result.reason);
+    return res.status(502).json({ error: 'Could not understand that right now. Try again in a moment.' });
+  }
+  res.json({ actions: result.actions, model: result.model });
+});
+
+// --- Profile picture ---------------------------------------------------------
+
+app.get('/profile/avatar', authenticateToken, async (req, res) => {
+  if (!schema.avatars) return res.json({ image: null });
+  try {
+    const [rows] = await pool.execute('SELECT image FROM user_avatars WHERE user_email = ?', [req.user.email]);
+    res.json({ image: rows.length ? rows[0].image : null });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+app.put('/profile/avatar', authenticateToken, async (req, res) => {
+  if (!schema.avatars) return res.status(503).json({ error: 'Profile pictures are not available on this server' });
+  const raw = typeof req.body.image === 'string' ? req.body.image.replace(/^data:image\/\w+;base64,/, '') : '';
+  if (!raw || raw.length > 900 * 1024) return res.status(400).json({ error: 'Send a photo under 600 KB' });
+  try {
+    // Re-encode whatever arrived: a small square JPEG, with location and
+    // camera details stripped.
+    const jpeg = await sharp(Buffer.from(raw, 'base64'), { failOn: 'none' })
+      .rotate()
+      .resize(320, 320, { fit: 'cover' })
+      .jpeg({ quality: 80 })
+      .toBuffer();
+    const image = `data:image/jpeg;base64,${jpeg.toString('base64')}`;
+    await pool.execute(
+      `INSERT INTO user_avatars (user_email, image) VALUES (?, ?)
+         ON DUPLICATE KEY UPDATE image = VALUES(image)`,
+      [req.user.email, image]
+    );
+    res.json({ image });
+  } catch {
+    res.status(400).json({ error: 'That file is not a readable picture' });
+  }
+});
+
+app.delete('/profile/avatar', authenticateToken, async (req, res) => {
+  if (!schema.avatars) return res.json({ message: 'Removed' });
+  try {
+    await pool.execute('DELETE FROM user_avatars WHERE user_email = ?', [req.user.email]);
+    res.json({ message: 'Removed' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// --- Linked accounts ---------------------------------------------------------
+//
+// "Add Mum by her email": a request appears in Mum's own app. Only once she
+// accepts can this account see her medicine list and which doses she marked.
+// Read-only; she can end it at any time, and so can the person following.
+
+const normEmail = v => (typeof v === 'string' ? v.trim().toLowerCase().slice(0, 255) : '');
+
+app.get('/care-links', authenticateToken, async (req, res) => {
+  if (!schema.careLinks) return res.json({ outgoing: [], incoming: [] });
+  const me = normEmail(req.user.email);
+  try {
+    const [out] = await pool.execute(
+      `SELECT l.id, l.member_email AS email, l.status, l.created_at,
+              CASE WHEN l.status = 'accepted' THEN u.name ELSE NULL END AS name
+         FROM care_links l LEFT JOIN users u ON LOWER(u.email) = l.member_email
+        WHERE l.requester_email = ? ORDER BY l.id`,
+      [me]
+    );
+    const [inc] = await pool.execute(
+      `SELECT l.id, l.requester_email AS email, l.status, l.created_at, u.name
+         FROM care_links l LEFT JOIN users u ON LOWER(u.email) = l.requester_email
+        WHERE l.member_email = ? ORDER BY l.id`,
+      [me]
+    );
+    res.json({ outgoing: out, incoming: inc });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+app.post('/care-links', authenticateToken, async (req, res) => {
+  if (!schema.careLinks) return res.status(503).json({ error: 'Linked accounts are not available on this server' });
+  const me = normEmail(req.user.email);
+  const target = normEmail(req.body.email);
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(target)) return res.status(400).json({ error: 'Enter a valid email address' });
+  if (target === me) return res.status(400).json({ error: 'That is your own account' });
+  try {
+    const [[count]] = await pool.execute('SELECT COUNT(*) AS n FROM care_links WHERE requester_email = ?', [me]);
+    if (count.n >= 10) return res.status(400).json({ error: 'You can link up to 10 accounts' });
+    const [users] = await pool.execute('SELECT 1 FROM users WHERE LOWER(email) = ?', [target]);
+    // The same answer whether or not the email has an account, so this cannot
+    // be used to find out who uses FitLens.
+    if (users.length) {
+      await pool.execute(
+        `INSERT INTO care_links (requester_email, member_email) VALUES (?, ?)
+           ON DUPLICATE KEY UPDATE id = id`,
+        [me, target]
+      );
+    }
+    res.json({ message: 'If that email has a FitLens account, they will see your request in their app.' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+app.post('/care-links/:id/accept', authenticateToken, async (req, res) => {
+  if (!schema.careLinks) return res.status(503).json({ error: 'Linked accounts are not available on this server' });
+  try {
+    const [result] = await pool.execute(
+      `UPDATE care_links SET status = 'accepted', accepted_at = CURRENT_TIMESTAMP
+        WHERE id = ? AND member_email = ? AND status = 'pending'`,
+      [req.params.id, normEmail(req.user.email)]
+    );
+    if (!result.affectedRows) return res.status(404).json({ error: 'Request not found' });
+    res.json({ message: 'Accepted' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// Either side ends the link: decline, cancel, stop sharing or stop following.
+app.delete('/care-links/:id', authenticateToken, async (req, res) => {
+  if (!schema.careLinks) return res.status(503).json({ error: 'Linked accounts are not available on this server' });
+  const me = normEmail(req.user.email);
+  try {
+    const [result] = await pool.execute(
+      'DELETE FROM care_links WHERE id = ? AND (requester_email = ? OR member_email = ?)',
+      [req.params.id, me, me]
+    );
+    if (!result.affectedRows) return res.status(404).json({ error: 'Link not found' });
+    res.json({ message: 'Removed' });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// What a linked person shares: their own medicines (not people they look
+// after) and the dose marks of the last 14 days. Only for accepted links.
+app.get('/care-links/:id/summary', authenticateToken, async (req, res) => {
+  if (!schema.careLinks) return res.status(404).json({ error: 'Link not found' });
+  try {
+    const [links] = await pool.execute(
+      `SELECT member_email FROM care_links WHERE id = ? AND requester_email = ? AND status = 'accepted'`,
+      [req.params.id, normEmail(req.user.email)]
+    );
+    if (!links.length) return res.status(404).json({ error: 'Link not found' });
+    const [[member]] = await pool.execute('SELECT email, name FROM users WHERE LOWER(email) = ?', [links[0].member_email]);
+    if (!member) return res.status(404).json({ error: 'Link not found' });
+    const [meds] = await pool.execute(
+      `SELECT ${MEDICINE_COLUMNS()} FROM medicines WHERE user_email = ? ${schema.profiles ? 'AND profile_id IS NULL' : ''} ORDER BY id`,
+      [member.email]
+    );
+    let logs = [];
+    if (schema.doseLogs && meds.length) {
+      const [rows] = await pool.query(
+        `SELECT medicine_id, dose_date, slot, status FROM dose_logs
+          WHERE user_email = ? AND medicine_id IN (?) AND dose_date >= DATE_SUB(CURDATE(), INTERVAL 14 DAY)`,
+        [member.email, meds.map(m => m.id)]
+      );
+      logs = rows;
+    }
+    res.json({ name: member.name, medicines: meds, doseLogs: logs });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
+// --- Sign in with Google -----------------------------------------------------
+//
+// The app gets an ID token from Google; this checks it really was issued by
+// Google for this app, then signs the person in -- creating an account on
+// first use. Needs GOOGLE_OAUTH_CLIENT_IDS (comma-separated iOS/Android/web
+// client IDs from Google Cloud).
+
+const { OAuth2Client } = require('google-auth-library');
+const googleOAuth = new OAuth2Client();
+function googleClientIds() {
+  return String(process.env.GOOGLE_OAUTH_CLIENT_IDS || '').split(',').map(s => s.trim()).filter(Boolean);
+}
+
+app.post('/auth/google', loginLimiter, async (req, res) => {
+  const audiences = googleClientIds();
+  if (!audiences.length) return res.status(503).json({ error: 'Google sign-in is not set up on this server' });
+  const idToken = typeof req.body.idToken === 'string' ? req.body.idToken : '';
+  if (!idToken) return res.status(400).json({ error: 'Missing Google token' });
+
+  let payload;
+  try {
+    const ticket = await googleOAuth.verifyIdToken({ idToken, audience: audiences });
+    payload = ticket.getPayload();
+  } catch {
+    return res.status(401).json({ error: 'Google sign-in could not be verified' });
+  }
+  // Only an address Google has confirmed may sign in to, or create, an account.
+  if (!payload?.email || payload.email_verified !== true) {
+    return res.status(401).json({ error: 'Your Google email address is not verified' });
+  }
+
+  const email = payload.email.toLowerCase();
+  try {
+    const [rows] = await pool.execute('SELECT email, name FROM users WHERE LOWER(email) = ?', [email]);
+    let user = rows[0];
+    if (!user) {
+      // No password: a random one nobody knows, so the account can only be
+      // reached through Google (or a password reset, if one is added later).
+      const hash = await bcrypt.hash(require('crypto').randomBytes(32).toString('hex'), 10);
+      const name = String(payload.name || payload.given_name || email.split('@')[0]).slice(0, 255);
+      await pool.execute('INSERT INTO users (email, password, name) VALUES (?, ?, ?)', [email, hash, name]);
+      user = { email, name };
+    }
+    const token = jwt.sign({ email: user.email, name: user.name }, SECRET_KEY, { expiresIn: TOKEN_LIFETIME });
+    res.json({ token, user: { email: user.email, name: user.name } });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
 // Delete the account and everything stored against it. Required wherever an
 // app lets people create an account, and the honest counterpart to collecting
 // health data at all.
@@ -1901,13 +2192,18 @@ app.delete('/account', authenticateToken, async (req, res) => {
   const conn = await pool.getConnection();
   try {
     await conn.beginTransaction();
-    for (const table of ['dose_logs', 'food_logs', 'saved_foods', 'food_items', 'meals', 'share_links', 'lab_reports', 'device_backups', 'medicines', 'profiles']) {
+    for (const table of ['dose_logs', 'food_logs', 'saved_foods', 'food_items', 'meals', 'share_links', 'lab_reports', 'device_backups', 'user_avatars', 'medicines', 'profiles']) {
       try {
         await conn.execute(`DELETE FROM ${table} WHERE user_email = ?`, [email]);
       } catch (err) {
         // A table this deployment never created has nothing to delete.
         if (err.code !== 'ER_NO_SUCH_TABLE') throw err;
       }
+    }
+    try {
+      await conn.execute('DELETE FROM care_links WHERE requester_email = ? OR member_email = ?', [normEmail(email), normEmail(email)]);
+    } catch (err) {
+      if (err.code !== 'ER_NO_SUCH_TABLE') throw err;
     }
     await conn.execute('DELETE FROM users WHERE email = ?', [email]);
     await conn.commit();
