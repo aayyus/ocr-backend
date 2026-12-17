@@ -215,6 +215,28 @@ Reply with JSON only:
 { "kind": one of the kinds, "confidence": number 0..1, "alternative": one of the kinds or null, "alternativeConfidence": number 0..1, "summary": string (under 8 words, e.g. "Plate of dal bhat", "Paracetamol strip") }
 Give an alternative only if the photo could reasonably be read as it (e.g. a food pack showing both the front and the nutrition table).`;
 
+// One look does both jobs for the common case. The photo is classified and,
+// when it is food or a food label, read in the same reply: one upload, one
+// model call. The specialist prompts are embedded whole so the rules match
+// the dedicated readers exactly.
+const SCAN_PROMPT = `${CLASSIFY_PROMPT.replace(/\nReply with JSON only:[\s\S]*$/, '')}
+
+Reply with JSON only, in this shape:
+{
+  "kind": one of the kinds, "confidence": number 0..1,
+  "alternative": one of the kinds or null, "alternativeConfidence": number 0..1,
+  "summary": string (under 8 words),
+  "meal": object or null,   // ONLY when kind is "meal": the object described in SECTION A
+  "label": object or null   // ONLY when kind is "food_label": the object described in SECTION B
+}
+Give an alternative only if the photo could reasonably be read as it. For any other kind, set "meal" and "label" to null and stop: other kinds are read separately.
+
+=== SECTION A: meal (follow these rules exactly) ===
+${MEAL_PROMPT}
+
+=== SECTION B: food label (follow these rules exactly) ===
+${LABEL_PROMPT}`;
+
 const VOICE_PROMPT = `You turn one spoken request to the FitLens app into actions. The request arrives either as a voice recording or as text from speech recognition. Speakers are often from Nepal or South Asia and may mix English with Nepali or Hindi (e.g. "dal bhat", "roti", "momo", "chiya", "ek gilas pani"); expect accents and small mishearings ("hundred grams" means 100 g, "rotty" means roti). Interpret Nepali numbers too (ek=1, dui=2, tin=3, char=4, panch=5).
 
 Allowed actions (use only these):
@@ -660,6 +682,41 @@ async function classify(input) {
   }
 }
 
+/**
+ * Classify a photo and, for food or a food label, read it in the same call.
+ * Resolves the classify fields plus `mealItems` or `label` when read.
+ */
+async function scan(input) {
+  const result = await generate(input, SCAN_PROMPT, true);
+  if (!result.ok) return result;
+  let d;
+  try {
+    d = JSON.parse(stripFence(result.text));
+  } catch (err) {
+    return { ok: false, reason: `Gemini scan reply was not usable JSON: ${err.message}` };
+  }
+  const kind = KINDS.includes(d.kind) ? d.kind : 'other';
+  const alt = KINDS.includes(d.alternative) && d.alternative !== kind && d.alternative !== 'other' ? d.alternative : null;
+  const num = v => (typeof v === 'number' && v >= 0 && v <= 1 ? v : 0);
+  const out = {
+    ok: true,
+    kind,
+    confidence: num(d.confidence),
+    alternative: alt,
+    alternativeConfidence: alt ? num(d.alternativeConfidence) : 0,
+    summary: typeof d.summary === 'string' ? d.summary.slice(0, 80) : '',
+    model: result.model,
+  };
+  // A malformed section just means the dedicated reader runs instead.
+  if (kind === 'meal' && d.meal) {
+    try { out.mealItems = parseMeal(JSON.stringify(d.meal)); } catch {}
+  }
+  if (kind === 'food_label' && d.label) {
+    try { out.label = parseLabel(JSON.stringify(d.label)); } catch {}
+  }
+  return out;
+}
+
 /** Read the text off any image. Same result shape as googleVision.recognize. */
 async function transcribe(input) {
   const result = await generate(input, TRANSCRIBE_PROMPT, false);
@@ -668,6 +725,6 @@ async function transcribe(input) {
 }
 
 module.exports = {
-  read, classify, readLabel, readDiet, readMeal, readLab, readVoice, transcribe, converse, isAvailable,
+  read, classify, scan, readLabel, readDiet, readMeal, readLab, readVoice, transcribe, converse, isAvailable,
   parsePrescription, parseLabel, parseDiet, parseMeal, parseLab, MODEL, MODELS,
 };

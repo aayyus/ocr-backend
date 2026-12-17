@@ -80,7 +80,9 @@ const schema = { courseColumns: false, doseLogs: false, food: false, profiles: f
 // Additive, idempotent migration: nullable columns and a new table only.
 // Nothing existing is altered or dropped, so older deployments of this service
 // keep working against the same database.
+const schemaErrors = [];
 async function ensureSchema() {
+  schemaErrors.length = 0;
   try {
     const [cols] = await pool.query('SHOW COLUMNS FROM medicines');
     const have = new Set(cols.map(c => c.Field));
@@ -92,7 +94,7 @@ async function ensureSchema() {
     }
     schema.courseColumns = true;
   } catch (err) {
-    console.warn('Course columns unavailable (durations will not be stored):', err.message);
+    console.warn('Course columns unavailable (durations will not be stored):', err.message); schemaErrors.push(`Course columns: ${err.code || '?'} ${String(err.sqlMessage || '').slice(0, 120)}`);
   }
 
   // People whose medicines this account looks after: a parent, a child. A
@@ -114,7 +116,7 @@ async function ensureSchema() {
     if (!cols.length) await pool.query('ALTER TABLE medicines ADD COLUMN profile_id INT NULL');
     schema.profiles = true;
   } catch (err) {
-    console.warn('Profiles unavailable:', err.message);
+    console.warn('Profiles unavailable:', err.message); schemaErrors.push(`Profiles: ${err.code || '?'} ${String(err.sqlMessage || '').slice(0, 120)}`);
   }
 
   try {
@@ -131,7 +133,7 @@ async function ensureSchema() {
       )`);
     schema.sharing = true;
   } catch (err) {
-    console.warn('Share links unavailable:', err.message);
+    console.warn('Share links unavailable:', err.message); schemaErrors.push(`Share links: ${err.code || '?'} ${String(err.sqlMessage || '').slice(0, 120)}`);
   }
 
   try {
@@ -148,7 +150,7 @@ async function ensureSchema() {
       )`);
     schema.labs = true;
   } catch (err) {
-    console.warn('Lab reports unavailable:', err.message);
+    console.warn('Lab reports unavailable:', err.message); schemaErrors.push(`Lab reports: ${err.code || '?'} ${String(err.sqlMessage || '').slice(0, 120)}`);
   }
 
   // A copy of what the app keeps only on the phone (readings, symptoms,
@@ -164,7 +166,7 @@ async function ensureSchema() {
       )`);
     schema.backups = true;
   } catch (err) {
-    console.warn('Device backups unavailable:', err.message);
+    console.warn('Device backups unavailable:', err.message); schemaErrors.push(`Device backups: ${err.code || '?'} ${String(err.sqlMessage || '').slice(0, 120)}`);
   }
 
   try {
@@ -177,7 +179,7 @@ async function ensureSchema() {
       )`);
     schema.avatars = true;
   } catch (err) {
-    console.warn('Profile pictures unavailable:', err.message);
+    console.warn('Profile pictures unavailable:', err.message); schemaErrors.push(`Profile pictures: ${err.code || '?'} ${String(err.sqlMessage || '').slice(0, 120)}`);
   }
 
   // One account asking to follow another's medicines. Nothing is shared until
@@ -197,7 +199,7 @@ async function ensureSchema() {
       )`);
     schema.careLinks = true;
   } catch (err) {
-    console.warn('Linked accounts unavailable:', err.message);
+    console.warn('Linked accounts unavailable:', err.message); schemaErrors.push(`Linked accounts: ${err.code || '?'} ${String(err.sqlMessage || '').slice(0, 120)}`);
   }
 
   try {
@@ -215,7 +217,7 @@ async function ensureSchema() {
       )`);
     schema.doseLogs = true;
   } catch (err) {
-    console.warn('Dose log table unavailable (history will stay on the device):', err.message);
+    console.warn('Dose log table unavailable (history will stay on the device):', err.message); schemaErrors.push(`Dose log table: ${err.code || '?'} ${String(err.sqlMessage || '').slice(0, 120)}`);
   }
 
   try {
@@ -266,7 +268,7 @@ async function ensureSchema() {
       )`);
     schema.food = true;
   } catch (err) {
-    console.warn('Food tables unavailable (pantry and meal plan disabled):', err.message);
+    console.warn('Food tables unavailable (pantry and meal plan disabled):', err.message); schemaErrors.push(`Food tables: ${err.code || '?'} ${String(err.sqlMessage || '').slice(0, 120)}`);
   }
 }
 
@@ -325,6 +327,8 @@ app.get('/health', (_req, res) => {
   res.json({
     status: 'ok',
     uptime: process.uptime(),
+    // Why a feature is off: database error codes only, never credentials.
+    schemaErrors: schemaErrors.slice(0, 6),
     readers: {
       claudeVision: vision.isAvailable(),
       gemini: gemini.isAvailable(),
@@ -917,6 +921,30 @@ function receiveImage(req, res) {
   });
 }
 
+/** The /food/scan-label reply for a model reading. */
+function labelResponse(d, model) {
+  return {
+    text: '',
+    name: d.name,
+    nameGuessed: d.nameGuessed,
+    servingSizeG: d.servingSizeG,
+    dates: {
+      expiry: d.expiry,
+      manufactured: d.manufactured,
+      source: d.expiry ? (d.expiryCalculated ? 'calculated' : 'printed') : null,
+      type: d.dateType,
+    },
+    nutrition: d.nutrition,
+    nutritionBasis: d.nutritionBasis,
+    ingredients: d.ingredients,
+    // Union with a plain word search of the ingredients: for allergens a
+    // false alarm is cheap and a miss is not.
+    allergens: [...new Set([...d.allergens, ...food.detectAllergens(d.ingredients)])],
+    isFoodLabel: d.isFoodLabel,
+    meta: { reader: 'gemini', model },
+  };
+}
+
 // Read a food package: expiry date, nutrition table, ingredients, allergens
 app.post('/food/scan-label', authenticateToken, async (req, res) => {
   const buffer = await receiveImage(req, res);
@@ -928,7 +956,8 @@ app.post('/food/scan-label', authenticateToken, async (req, res) => {
   let modelFailure;
   if (gemini.isAvailable()) {
     const result = await gemini.readLabel(buffer);
-    if (result.ok) {
+    if (result.ok) return res.json(labelResponse(result.data, result.model));
+    if (false) {
       const d = result.data;
       return res.json({
         text: '',
@@ -989,6 +1018,92 @@ app.post('/scan/classify', authenticateToken, async (req, res) => {
   }
   const { ok, ...rest } = result;
   res.json(rest);
+});
+
+/**
+ * One step for the Scan tab: upload once, and get back what the photo is AND
+ * its reading. Food and labels are read in the same model call as the
+ * classification; medicines, prescriptions, diet charts and lab reports go to
+ * their dedicated readers here on the server with the same image. Replies:
+ *   { kind, confidence, alternative, alternativeConfidence, summary, result }
+ * `result` matches the dedicated route's reply for that kind, or is null when
+ * the app should ask (unsure) or retry through the dedicated route.
+ * `hint` (form field) skips classification when the person already chose.
+ */
+const SCAN_KINDS = ['prescription', 'medicine', 'food_label', 'meal', 'diet_chart', 'lab_report'];
+app.post('/scan/auto', authenticateToken, async (req, res) => {
+  const buffer = await receiveImage(req, res);
+  if (!buffer) return;
+  if (!gemini.isAvailable()) return res.status(503).json({ error: 'Automatic scanning is not set up on this server' });
+
+  const hint = SCAN_KINDS.includes(req.body?.hint) ? req.body.hint : null;
+  let guess;
+  if (hint) {
+    guess = { kind: hint, confidence: 1, alternative: null, alternativeConfidence: 0, summary: '' };
+  } else {
+    guess = await gemini.scan(buffer);
+    if (!guess.ok) {
+      console.warn('Scan failed:', guess.reason);
+      return res.status(502).json({ error: 'Could not look at that photo right now. Try again.' });
+    }
+  }
+  const { ok, mealItems, label, model, ...about } = guess;
+  const sure = about.kind !== 'other' && about.confidence >= 0.6 && !(about.alternative && about.alternativeConfidence >= 0.35);
+  if (!sure) return res.json({ ...about, result: null });
+
+  const reply = result => res.json({ ...about, result });
+  try {
+    switch (about.kind) {
+      case 'meal': {
+        if (mealItems) return reply({ items: mealItems, meta: { reader: 'gemini', model } });
+        const r = await gemini.readMeal(buffer);
+        return reply(r.ok ? { items: r.items, meta: { reader: 'gemini', model: r.model } } : null);
+      }
+      case 'food_label': {
+        if (label) return reply(labelResponse(label, model));
+        const r = await gemini.readLabel(buffer);
+        return reply(r.ok ? labelResponse(r.data, r.model) : null);
+      }
+      case 'prescription':
+      case 'medicine': {
+        for (const [name, reader] of [['vision', vision], ['gemini', gemini]]) {
+          if (!reader.isAvailable()) continue;
+          const r = await reader.read(buffer);
+          if (r.ok && r.data.isPrescription && r.data.medicines.length) {
+            return reply({
+              ocrText: '',
+              cleanedText: '',
+              medicines: r.data.medicines.map(m => ({
+                name: m.name,
+                dosage: [m.dosage, m.instructions].filter(Boolean).join(' '),
+                duration: m.duration,
+                confidence: m.confidence,
+              })),
+              meta: { reader: name, model: r.model, handwritten: r.data.handwritten, legibilityNote: r.data.legibilityNote, usage: r.usage },
+            });
+          }
+          if (r.ok) return reply({ ocrText: '', cleanedText: '', medicines: [], meta: { reader: name, model: r.model } });
+        }
+        return reply(null);
+      }
+      case 'diet_chart': {
+        const r = await gemini.readDiet(buffer);
+        if (!r.ok) return reply(null);
+        const meals = r.meals.map(m => {
+          const usual = food.parseDietPlan(m.name)[0];
+          return { name: m.name, time: m.time || usual?.time || '12:00', description: m.description, timeFromChart: Boolean(m.time) };
+        });
+        return reply({ text: '', meals, meta: { reader: 'gemini', model: r.model } });
+      }
+      case 'lab_report': {
+        const r = await gemini.readLab(buffer);
+        return reply(r.ok ? { ...r.data, meta: { reader: 'gemini', model: r.model } } : null);
+      }
+    }
+  } catch (err) {
+    console.error('Scan read failed:', err);
+  }
+  reply(null);
 });
 
 app.post('/food/scan-meal', authenticateToken, async (req, res) => {
