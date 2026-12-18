@@ -2459,7 +2459,17 @@ app.get('/care-links/:id/summary', authenticateToken, async (req, res) => {
       foodToday.kcal = Math.round(foodToday.kcal);
       foodToday.protein = Math.round(foodToday.protein);
     }
-    res.json({ name: member.name, medicines: meds, doseLogs: logs, health, foodToday });
+    // Full view: every food entry of the last 14 days, with its nutrients.
+    let foodLogs;
+    if (req.query.full === '1' && schema.food) {
+      const [rows] = await pool.execute(
+        `SELECT id, log_date, name, amount, nutrition FROM food_logs
+          WHERE user_email = ? AND log_date >= DATE_SUB(CURDATE(), INTERVAL 14 DAY) ORDER BY log_date DESC, id`,
+        [member.email]
+      );
+      foodLogs = rows;
+    }
+    res.json({ name: member.name, medicines: meds, doseLogs: logs, health, foodToday, foodLogs });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Database error' });
