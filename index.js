@@ -1226,7 +1226,9 @@ app.get('/food/barcode/:code', authenticateToken, async (req, res) => {
         fat: num(n.fat_100g),
         saturatedFat: num(n['saturated-fat_100g']),
         fibre: num(n.fiber_100g),
-        sodiumMg: num(n.sodium_100g) !== undefined ? Math.round(n.sodium_100g * 1000) : undefined,
+        // Many packs list salt, not sodium: 1 g salt = 400 mg sodium.
+        sodiumMg: num(n.sodium_100g) !== undefined ? Math.round(n.sodium_100g * 1000)
+          : num(n.salt_100g) !== undefined ? Math.round(n.salt_100g * 400) : undefined,
       },
       nutriScore: p.nutriscore_grade && /^[a-e]$/.test(p.nutriscore_grade) ? p.nutriscore_grade : undefined,
       novaGroup: num(p.nova_group),

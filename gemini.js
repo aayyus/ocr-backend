@@ -94,8 +94,9 @@ Rules:
   English.
 - Nutrition: use the "per 100 g" or "per 100 ml" column when there is one,
   otherwise the per-serving column, and say which in "nutritionBasis".
-  Energy in kcal (not kJ). Sodium in milligrams; if only salt is given, leave
-  sodiumMg null.
+  Energy in kcal (not kJ). Sodium in milligrams. If the label gives salt
+  instead of sodium, convert: sodiumMg = salt in grams x 400 (1 g salt = 400 mg
+  sodium).
 - Dates: "expiry" is the best before / use by / expiry date. Read day-first
   (12/02/27 is 12 February 2027). A month and year only means the last day of
   that month. If the pack gives a manufacture date and a shelf life ("best
@@ -172,6 +173,7 @@ Reply with JSON only, in exactly this shape:
       "assumption": string,    // e.g. "one medium bowl, about 150 g"
       "energyKcal": number, "protein": number, "carbohydrate": number,
       "fat": number, "sugar": number | null, "fibre": number | null,
+      "sodiumMg": number,      // include the salt a typical recipe adds
       "confidence": "high" | "medium" | "low"
     }
   ]
@@ -255,7 +257,7 @@ Rules:
 - Never invent a number that was not said. If an amount is missing, use the food's usual single portion and set amountSaid false.
 - For log_food, set "grams" to the weight eaten. Convert spoken units: grams as said; kg x1000; for pieces, bowls, cups or servings use a typical weight and say so in "assumption".
 - If the food matches one in SAVED_FOODS, put that exact name in "savedName".
-- "per100g" is typical nutrition per 100 g of the food as usually prepared (plain cooked for meat, cooked for rice and dal). These are estimates.
+- "per100g" is typical nutrition per 100 g of the food as usually prepared (plain cooked for meat, cooked for rice and dal), including the salt a typical recipe adds, as sodiumMg in milligrams. These are estimates.
 - For mark_dose, "medicine" must be copied exactly from MEDICINES, and "slot" is morning, afternoon, evening or night if said, else null.
 - "screen" for open is one of: Home, Medicines, Scan, Food, Profile, Health, Nearby, Emergency, Assistant, LabReports, WeeklySummary, People, MyFoods.
 - Water: "a glass" is 1.
@@ -267,7 +269,7 @@ Reply with JSON only, in exactly this shape:
     {
       "type": "log_food" | "log_water" | "log_weight" | "log_bp" | "log_glucose" | "log_symptom" | "mark_dose" | "open" | "ask" | "unknown",
       "food": string, "grams": number | null, "amountSaid": boolean, "assumption": string, "savedName": string | null,
-      "per100g": { "energyKcal": number, "protein": number, "carbohydrate": number, "fat": number, "sugar": number | null, "fibre": number | null } | null,
+      "per100g": { "energyKcal": number, "protein": number, "carbohydrate": number, "fat": number, "sugar": number | null, "fibre": number | null, "sodiumMg": number | null } | null,
       "glasses": number | null, "kg": number | null, "sys": number | null, "dia": number | null,
       "mgdl": number | null, "tag": "fasting" | "before meal" | "after meal" | "bedtime" | null,
       "text": string, "severity": "mild" | "moderate" | "severe" | null,
@@ -276,7 +278,7 @@ Reply with JSON only, in exactly this shape:
     }
   ]
 }
-Fill only the fields that belong to each action; use null or "" for the rest.`;
+Include only "type" and the fields that belong to that action; leave every other field out (no nulls, no empty strings). Keep "assumption" under 12 words. Short replies are faster.`;
 
 function isAvailable() {
   return Boolean(process.env.GEMINI_API_KEY);
@@ -575,6 +577,8 @@ function parseMeal(text) {
   const data = JSON.parse(stripFence(text));
   if (!data || !Array.isArray(data.items)) throw new Error('response has no items list');
   const num = v => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 5000 ? Math.round(v * 10) / 10 : undefined);
+  // Sodium is in milligrams, so a salty dish can pass 5000.
+  const numMg = v => (typeof v === 'number' && Number.isFinite(v) && v >= 0 && v < 20000 ? Math.round(v) : undefined);
   return data.items
     .filter(i => i && typeof i === 'object' && str(i.name) && num(i.energyKcal) !== undefined)
     .slice(0, 12)
@@ -583,8 +587,8 @@ function parseMeal(text) {
       grams: num(i.grams),
       assumption: str(i.assumption).slice(0, 160),
       nutrition: Object.fromEntries(
-        ['energyKcal', 'protein', 'carbohydrate', 'fat', 'sugar', 'fibre']
-          .map(k => [k, num(i[k])])
+        ['energyKcal', 'protein', 'carbohydrate', 'fat', 'sugar', 'fibre', 'sodiumMg']
+          .map(k => [k, k === 'sodiumMg' ? numMg(i[k]) : num(i[k])])
           .filter(([, v]) => v !== undefined)
       ),
       confidence: ['high', 'medium', 'low'].includes(i.confidence) ? i.confidence : 'low',
