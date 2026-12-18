@@ -15,7 +15,8 @@ const mysql = require('mysql2/promise');
     host: process.env.DB_HOST || u?.hostname,
     port: Number(process.env.DB_PORT || u?.port) || 3306,
     user: process.env.DB_USER || decodeURIComponent(u?.username || ''),
-    password: process.env.DB_PASSWORD || decodeURIComponent(u?.password || ''),
+    // Trimmed: a copied password often brings a stray space or line break.
+    password: (process.env.DB_PASSWORD || decodeURIComponent(u?.password || '')).trim(),
     database: process.env.DB_NAME || u?.pathname.replace(/^\//, '') || 'ocr_app',
     ssl: process.env.DB_SSL === 'false' ? undefined : { minVersion: 'TLSv1.2', rejectUnauthorized: true },
     dateStrings: true,
