@@ -66,9 +66,18 @@ app.use(cors({ origin: '*', credentials: true })); // Enable CORS
 // MySQL configuration
 const dbConfig = {
   host: process.env.DB_HOST || 'localhost',
+  port: Number(process.env.DB_PORT) || 3306,
   user: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD || '',
   database: process.env.DB_NAME || 'ocr_app',
+  // Managed databases (TiDB Cloud) require an encrypted connection. DB_SSL=true
+  // checks the server against the usual public certificate authorities;
+  // DB_CA_CERT supplies a provider's own CA instead (public, not a secret).
+  ...(process.env.DB_CA_CERT
+    ? { ssl: { ca: process.env.DB_CA_CERT.replace(/\\n/g, '\n'), rejectUnauthorized: true } }
+    : process.env.DB_SSL === 'true'
+      ? { ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true } }
+      : {}),
 };
 
 // What the connected database supports. The service predates these tables and
@@ -285,7 +294,8 @@ let pool;
     pool = await mysql.createPool({
       ...dbConfig,
       waitForConnections: true,
-      connectionLimit: 10,
+      // Free database plans allow only a few connections at once.
+      connectionLimit: Number(process.env.DB_CONNECTIONS) || 4,
       dateStrings: true, // DATE columns as 'YYYY-MM-DD', never shifted by timezone
     });
     console.log('✅ Connected to MySQL');
