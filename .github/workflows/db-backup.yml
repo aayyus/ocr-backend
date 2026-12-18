@@ -12,7 +12,18 @@ permissions:
 jobs:
   backup:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    # A throwaway MySQL, used only to prove each backup can be restored.
+    services:
+      restore-test:
+        image: mysql:8.0
+        env:
+          MYSQL_ROOT_PASSWORD: restore-test-only
+          MYSQL_DATABASE: ocr_app
+        ports: ['3306:3306']
+        options: >-
+          --health-cmd="mysqladmin ping -h 127.0.0.1 -prestore-test-only"
+          --health-interval=5s --health-timeout=5s --health-retries=20
     steps:
       - uses: actions/checkout@v4
 
@@ -45,6 +56,24 @@ jobs:
             > "$name.sql.gz.enc"
           ls -l "$name.sql.gz.enc"
           echo "NAME=$name" >> "$GITHUB_ENV"
+          # Count rows in the live database now, to compare with the restore.
+          node scripts/backup-db.js --counts > live-counts.txt
+
+      # Prove the backup opens: decrypt it with the passphrase, load it into
+      # the throwaway MySQL, and check every table has the same row count.
+      - name: Test-restore the backup
+        env:
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -pass env:BACKUP_PASSPHRASE \
+            -in "$NAME.sql.gz.enc" | gunzip > restore.sql
+          mysql -h 127.0.0.1 -P 3306 -uroot -prestore-test-only ocr_app < restore.sql
+          DB_HOST=127.0.0.1 DB_PORT=3306 DB_USER=root DB_PASSWORD=restore-test-only DB_NAME=ocr_app DB_SSL=false \
+            node scripts/backup-db.js --counts > restored-counts.txt
+          echo "Live vs restored row counts:"; paste live-counts.txt restored-counts.txt
+          diff live-counts.txt restored-counts.txt && echo "Restore test passed: every table matches."
+          rm -f restore.sql
 
       - uses: actions/upload-artifact@v4
         with:

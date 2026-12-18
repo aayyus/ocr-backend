@@ -2419,7 +2419,43 @@ app.get('/care-links/:id/summary', authenticateToken, async (req, res) => {
       );
       logs = rows;
     }
-    res.json({ name: member.name, medicines: meds, doseLogs: logs });
+    // Water, weight, readings and symptoms live on the member's phone and reach
+    // the server in their device backup, which the app now sends within
+    // seconds of each change. Only the last 14 days are shared.
+    const health = { days: [], readings: [], symptoms: [], updatedAt: null };
+    if (schema.backups) {
+      const [rows] = await pool.execute('SELECT data, updated_at FROM device_backups WHERE user_email = ?', [member.email]);
+      if (rows.length) {
+        const since = new Date(Date.now() - 14 * 86400000);
+        const sinceDay = since.toISOString().slice(0, 10);
+        const parse = raw => { try { return JSON.parse(raw); } catch { return null; } };
+        const keys = parse(rows[0].data)?.keys || {};
+        const days = parse(keys.health_days) || {};
+        health.days = Object.entries(days)
+          .filter(([d, v]) => d >= sinceDay && v && (v.water || v.weightKg))
+          .map(([date, v]) => ({ date, water: Number(v.water) || 0, weightKg: Number(v.weightKg) || null }))
+          .sort((x, y) => (x.date < y.date ? 1 : -1));
+        const recent = list => (Array.isArray(list) ? list : []).filter(r => r && typeof r.at === 'string' && new Date(r.at) >= since);
+        health.readings = recent(parse(keys.health_readings))
+          .map(r => ({ type: r.type, at: r.at, a: r.a, b: r.b, tag: r.tag })).slice(0, 40);
+        health.symptoms = recent(parse(keys.symptom_log))
+          .map(r => ({ at: r.at, text: String(r.text || '').slice(0, 200), severity: r.severity })).slice(0, 20);
+        health.updatedAt = rows[0].updated_at;
+      }
+    }
+    let foodToday = null;
+    if (schema.food && /^\d{4}-\d{2}-\d{2}$/.test(req.query.today || '')) {
+      const [rows] = await pool.execute('SELECT nutrition FROM food_logs WHERE user_email = ? AND log_date = ?', [member.email, req.query.today]);
+      foodToday = { count: rows.length, kcal: 0, protein: 0 };
+      for (const r of rows) {
+        const n = typeof r.nutrition === 'string' ? (() => { try { return JSON.parse(r.nutrition); } catch { return {}; } })() : r.nutrition || {};
+        foodToday.kcal += Number(n.energyKcal) || 0;
+        foodToday.protein += Number(n.protein) || 0;
+      }
+      foodToday.kcal = Math.round(foodToday.kcal);
+      foodToday.protein = Math.round(foodToday.protein);
+    }
+    res.json({ name: member.name, medicines: meds, doseLogs: logs, health, foodToday });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: 'Database error' });

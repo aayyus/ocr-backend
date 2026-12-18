@@ -24,6 +24,16 @@ const mysql = require('mysql2/promise');
     bigNumberStrings: true,
   });
 
+  // --counts: print "table rows" per table instead of a dump (restore check).
+  if (process.argv.includes('--counts')) {
+    const [list] = await db.query("SHOW FULL TABLES WHERE Table_type = 'BASE TABLE'");
+    for (const name of list.map(t => Object.values(t)[0]).sort()) {
+      const [[c]] = await db.query(`SELECT COUNT(*) AS n FROM \`${name}\``);
+      process.stdout.write(`${name} ${c.n}\n`);
+    }
+    await db.end();
+    return;
+  }
   const out = s => process.stdout.write(s + '\n');
   out(`-- FitLens database backup, ${new Date().toISOString()}`);
   out('SET FOREIGN_KEY_CHECKS = 0;');
