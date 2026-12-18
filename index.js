@@ -297,7 +297,16 @@ let pool;
       // Free database plans allow only a few connections at once.
       connectionLimit: Number(process.env.DB_CONNECTIONS) || 4,
       dateStrings: true, // DATE columns as 'YYYY-MM-DD', never shifted by timezone
+      // Keep open connections alive instead of re-doing the encrypted handshake
+      // to the database after every quiet spell.
+      enableKeepAlive: true,
+      keepAliveInitialDelay: 10000,
+      maxIdle: 2,
+      idleTimeout: 10 * 60 * 1000,
     });
+    // A tiny query every 4 minutes keeps a warm connection (and a warm
+    // serverless database) ready for the next real request.
+    setInterval(() => pool.query('SELECT 1').catch(() => {}), 4 * 60 * 1000).unref();
     console.log('✅ Connected to MySQL');
     await ensureSchema();
     // A database that is briefly unreachable at boot (or a cold managed
