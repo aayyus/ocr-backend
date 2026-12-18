@@ -1,20 +1,22 @@
 // Dump the whole database to a plain .sql file (tables + rows) on stdout.
 // Used by .github/workflows/db-backup.yml, which encrypts the result.
 //
-//   DB_URL=mysql://user:pass@host:4000/ocr_app node scripts/backup-db.js > backup.sql
+//   DB_HOST=... DB_PORT=4000 DB_USER=... DB_PASSWORD=... node scripts/backup-db.js > backup.sql
 //
 // Restore (into an empty database):
 //   mysql --ssl-mode=VERIFY_IDENTITY -h HOST -P 4000 -u USER -p ocr_app < backup.sql
 const mysql = require('mysql2/promise');
 
 (async () => {
-  const u = new URL(process.env.DB_URL);
+  // Either separate settings (DB_HOST, DB_PORT, DB_USER, DB_PASSWORD, DB_NAME),
+  // where the password is used exactly as written, or one DB_URL address.
+  const u = process.env.DB_URL ? new URL(process.env.DB_URL) : null;
   const db = await mysql.createConnection({
-    host: u.hostname,
-    port: Number(u.port) || 3306,
-    user: decodeURIComponent(u.username),
-    password: decodeURIComponent(u.password),
-    database: u.pathname.replace(/^\//, '') || 'ocr_app',
+    host: process.env.DB_HOST || u?.hostname,
+    port: Number(process.env.DB_PORT || u?.port) || 3306,
+    user: process.env.DB_USER || decodeURIComponent(u?.username || ''),
+    password: process.env.DB_PASSWORD || decodeURIComponent(u?.password || ''),
+    database: process.env.DB_NAME || u?.pathname.replace(/^\//, '') || 'ocr_app',
     ssl: process.env.DB_SSL === 'false' ? undefined : { minVersion: 'TLSv1.2', rejectUnauthorized: true },
     dateStrings: true,
     supportBigNumbers: true,

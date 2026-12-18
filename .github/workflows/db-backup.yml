@@ -27,11 +27,17 @@ jobs:
       # Only someone with BACKUP_PASSPHRASE can open it.
       - name: Dump, compress and encrypt
         env:
-          DB_URL: ${{ secrets.BACKUP_DB_URL }}
+          # Not secret: where the database is and who to sign in as.
+          DB_HOST: gateway01.us-west-2.prod.aws.tidbcloud.com
+          DB_PORT: '4000'
+          DB_USER: 4YQeu9SJYLA149H.root
+          DB_NAME: ocr_app
+          # Secret: pasted exactly as it is in Render's DB_PASSWORD.
+          DB_PASSWORD: ${{ secrets.BACKUP_DB_PASSWORD }}
           BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
         run: |
           set -euo pipefail
-          test -n "$DB_URL" || { echo "Secret BACKUP_DB_URL is missing"; exit 1; }
+          test -n "$DB_PASSWORD" || { echo "Secret BACKUP_DB_PASSWORD is missing"; exit 1; }
           test -n "$BACKUP_PASSPHRASE" || { echo "Secret BACKUP_PASSPHRASE is missing"; exit 1; }
           name="fitlens-db-$(date -u +%Y-%m-%d)"
           node scripts/backup-db.js | gzip -9 \
