@@ -1,0 +1,52 @@
+name: Nightly database backup
+
+# Every night at 02:15 Nepal time (20:30 UTC), plus a manual "Run workflow" button.
+on:
+  schedule:
+    - cron: '30 20 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Install the MySQL driver only
+        run: npm install --no-save --no-package-lock mysql2@3
+
+      # This repository is public, so the dump is encrypted before it is stored.
+      # Only someone with BACKUP_PASSPHRASE can open it.
+      - name: Dump, compress and encrypt
+        env:
+          DB_URL: ${{ secrets.BACKUP_DB_URL }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+        run: |
+          set -euo pipefail
+          test -n "$DB_URL" || { echo "Secret BACKUP_DB_URL is missing"; exit 1; }
+          test -n "$BACKUP_PASSPHRASE" || { echo "Secret BACKUP_PASSPHRASE is missing"; exit 1; }
+          name="fitlens-db-$(date -u +%Y-%m-%d)"
+          node scripts/backup-db.js | gzip -9 \
+            | openssl enc -aes-256-cbc -pbkdf2 -iter 200000 -salt -pass env:BACKUP_PASSPHRASE \
+            > "$name.sql.gz.enc"
+          ls -l "$name.sql.gz.enc"
+          echo "NAME=$name" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.NAME }}
+          path: ${{ env.NAME }}.sql.gz.enc
+          retention-days: 30
+          if-no-files-found: error
+
+# To open a backup: download it from the run's "Artifacts", unzip, then
+#   openssl enc -d -aes-256-cbc -pbkdf2 -iter 200000 -in fitlens-db-DATE.sql.gz.enc | gunzip > backup.sql
+# (it asks for the passphrase). backup.sql restores into an empty database.
