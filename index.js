@@ -1338,7 +1338,87 @@ function metresBetween(lat1, lon1, lat2, lon2) {
   return Math.round(6371000 * 2 * Math.asin(Math.sqrt(a)));
 }
 
+// Google Places (New) Nearby Search, used when GOOGLE_MAPS_API_KEY is set.
+// Far better coverage than OpenStreetMap in Nepal. The key stays here on the
+// server; the phone never sees it.
+const GOOGLE_TYPES = {
+  hospital: ['hospital', 'doctor', 'medical_clinic'],
+  pharmacy: ['pharmacy', 'drugstore'],
+  food: ['restaurant', 'cafe', 'fast_food_restaurant', 'bakery'],
+  grocery: ['grocery_store', 'supermarket', 'convenience_store', 'market'],
+};
+const GOOGLE_FIELDS = [
+  'places.id', 'places.displayName', 'places.location', 'places.shortFormattedAddress',
+  'places.nationalPhoneNumber', 'places.currentOpeningHours.openNow', 'places.primaryTypeDisplayName',
+  'places.googleMapsUri', 'places.rating', 'places.userRatingCount',
+].join(',');
+const googleCache = new Map();
+
+async function googleNearby(type, lat, lon) {
+  const key = process.env.GOOGLE_MAPS_API_KEY;
+  if (!key) return null;
+  const cacheKey = `${type}|${lat.toFixed(3)}|${lon.toFixed(3)}`;
+  const hit = googleCache.get(cacheKey);
+  if (hit && Date.now() - hit.at < NEARBY_TTL_MS) return hit.places;
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 12000);
+  try {
+    const response = await fetch('https://places.googleapis.com/v1/places:searchNearby', {
+      method: 'POST',
+      signal: controller.signal,
+      headers: { 'Content-Type': 'application/json', 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': GOOGLE_FIELDS },
+      body: JSON.stringify({
+        includedTypes: GOOGLE_TYPES[type],
+        maxResultCount: 20,
+        rankPreference: 'DISTANCE',
+        locationRestriction: { circle: { center: { latitude: lat, longitude: lon }, radius: NEARBY_RADIUS_M } },
+      }),
+    });
+    if (!response.ok) {
+      console.error('Google Places', response.status, (await response.text()).slice(0, 200));
+      return null;
+    }
+    const payload = await response.json();
+    const places = (payload.places || []).map(p => {
+      const pLat = p.location?.latitude;
+      const pLon = p.location?.longitude;
+      if (!p.displayName?.text || pLat === undefined || pLon === undefined) return null;
+      const open = p.currentOpeningHours?.openNow;
+      return {
+        id: `google/${p.id}`,
+        name: p.displayName.text,
+        kind: p.primaryTypeDisplayName?.text || '',
+        distanceM: metresBetween(lat, lon, pLat, pLon),
+        lat: pLat,
+        lon: pLon,
+        address: p.shortFormattedAddress || undefined,
+        phone: p.nationalPhoneNumber || undefined,
+        openingHours: open === true ? 'Open now' : open === false ? 'Closed now' : undefined,
+        rating: p.rating || undefined,
+        ratingCount: p.userRatingCount || undefined,
+        mapsUrl: p.googleMapsUri || undefined,
+      };
+    }).filter(Boolean).sort((a, b) => a.distanceM - b.distanceM);
+    if (googleCache.size > 500) googleCache.clear();
+    googleCache.set(cacheKey, { at: Date.now(), places });
+    return places;
+  } catch (err) {
+    console.error('Google Places failed:', err.message);
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 app.get('/nearby', authenticateToken, async (req, res) => {
+  // Google first when it is set up; ?google=only answers 503 instead of
+  // falling back, so the phone can try its own free sources quickly.
+  if (PLACE_TYPES[req.query.type] && Number.isFinite(Number(req.query.lat)) && Number.isFinite(Number(req.query.lon))) {
+    const g = await googleNearby(req.query.type, Number(req.query.lat), Number(req.query.lon));
+    if (g) return res.json({ places: g, radius: NEARBY_RADIUS_M, source: 'Google' });
+  }
+  if (req.query.google === 'only') return res.status(503).json({ error: 'Google places is not available' });
+
   const lat = Number(req.query.lat);
   const lon = Number(req.query.lon);
   const matches = PLACE_TYPES[req.query.type];
