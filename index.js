@@ -1600,6 +1600,36 @@ app.post('/food-logs', authenticateToken, async (req, res) => {
   }
 });
 
+// Change the amount of an entry. The app rescales the nutrients itself (it
+// knows the old amount), so this stores what it is sent, cleaned the same way.
+app.put('/food-logs/:id', authenticateToken, async (req, res) => {
+  if (!schema.food) return res.status(503).json({ error: 'Food tracking is not available on this server' });
+  const nutrition = {};
+  for (const key of NUTRIENT_KEYS) {
+    const value = req.body.nutrition?.[key];
+    if (typeof value === 'number' && Number.isFinite(value) && value >= 0 && value < 1000000) {
+      nutrition[key] = Math.round(value * 10) / 10;
+    }
+  }
+  const amount = typeof req.body.amount === 'string' ? req.body.amount.trim().slice(0, 40) : '';
+  if (!amount) return res.status(400).json({ error: 'An amount is required' });
+  try {
+    const [result] = await pool.execute(
+      'UPDATE food_logs SET amount = ?, nutrition = ? WHERE id = ? AND user_email = ?',
+      [amount, JSON.stringify(nutrition), req.params.id, req.user.email]
+    );
+    if (!result.affectedRows) return res.status(404).json({ error: 'Entry not found' });
+    const [rows] = await pool.execute(
+      'SELECT id, log_date, name, amount, nutrition FROM food_logs WHERE id = ? AND user_email = ?',
+      [req.params.id, req.user.email]
+    );
+    res.json(rows[0]);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
 app.delete('/food-logs/:id', authenticateToken, async (req, res) => {
   if (!schema.food) return res.status(503).json({ error: 'Food tracking is not available on this server' });
   try {
