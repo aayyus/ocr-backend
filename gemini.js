@@ -96,7 +96,9 @@ Rules:
   otherwise the per-serving column, and say which in "nutritionBasis".
   Energy in kcal (not kJ). Sodium in milligrams. If the label gives salt
   instead of sodium, convert: sodiumMg = salt in grams x 400 (1 g salt = 400 mg
-  sodium).
+  sodium). Potassium, magnesium, calcium, iron and zinc in milligrams when
+  printed (convert from µg or % daily value only if the mg amount is not shown;
+  otherwise null).
 - Dates: "expiry" is the best before / use by / expiry date. Read day-first
   (12/02/27 is 12 February 2027). A month and year only means the last day of
   that month. If the pack gives a manufacture date and a shelf life ("best
@@ -126,7 +128,9 @@ Reply with JSON only, in exactly this shape:
     "energyKcal": number | null, "protein": number | null,
     "carbohydrate": number | null, "sugar": number | null,
     "fat": number | null, "saturatedFat": number | null,
-    "fibre": number | null, "sodiumMg": number | null
+    "fibre": number | null, "sodiumMg": number | null,
+    "potassiumMg": number | null, "magnesiumMg": number | null,
+    "calciumMg": number | null, "ironMg": number | null, "zincMg": number | null
   },
   "ingredients": string,           // the ingredient list as one line, "" if not shown
   "allergens": string[]
@@ -174,6 +178,8 @@ Reply with JSON only, in exactly this shape:
       "energyKcal": number, "protein": number, "carbohydrate": number,
       "fat": number, "sugar": number | null, "fibre": number | null,
       "sodiumMg": number,      // include the salt a typical recipe adds
+      "potassiumMg": number, "magnesiumMg": number, "calciumMg": number,
+      "ironMg": number, "zincMg": number,   // typical amounts for this portion, in mg
       "confidence": "high" | "medium" | "low"
     }
   ]
@@ -257,7 +263,7 @@ Rules:
 - Never invent a number that was not said. If an amount is missing, use the food's usual single portion and set amountSaid false.
 - For log_food, set "grams" to the weight eaten. Convert spoken units: grams as said; kg x1000; for pieces, bowls, cups or servings use a typical weight and say so in "assumption".
 - If the food matches one in SAVED_FOODS, put that exact name in "savedName".
-- "per100g" is typical nutrition per 100 g of the food as usually prepared (plain cooked for meat, cooked for rice and dal), including the salt a typical recipe adds, as sodiumMg in milligrams. These are estimates.
+- "per100g" is typical nutrition per 100 g of the food as usually prepared (plain cooked for meat, cooked for rice and dal), including the salt a typical recipe adds, as sodiumMg in milligrams, and typical potassiumMg, magnesiumMg, calciumMg, ironMg and zincMg in milligrams. These are estimates.
 - For mark_dose, "medicine" must be copied exactly from MEDICINES, and "slot" is morning, afternoon, evening or night if said, else null.
 - "screen" for open is one of: Home, Medicines, Scan, Food, Profile, Health, Nearby, Emergency, Assistant, LabReports, WeeklySummary, People, MyFoods.
 - Water: "a glass" is 1.
@@ -269,7 +275,7 @@ Reply with JSON only, in exactly this shape:
     {
       "type": "log_food" | "log_water" | "log_weight" | "log_bp" | "log_glucose" | "log_symptom" | "mark_dose" | "open" | "ask" | "unknown",
       "food": string, "grams": number | null, "amountSaid": boolean, "assumption": string, "savedName": string | null,
-      "per100g": { "energyKcal": number, "protein": number, "carbohydrate": number, "fat": number, "sugar": number | null, "fibre": number | null, "sodiumMg": number | null } | null,
+      "per100g": { "energyKcal": number, "protein": number, "carbohydrate": number, "fat": number, "sugar": number | null, "fibre": number | null, "sodiumMg": number | null, "potassiumMg": number | null, "magnesiumMg": number | null, "calciumMg": number | null, "ironMg": number | null, "zincMg": number | null } | null,
       "glasses": number | null, "kg": number | null, "sys": number | null, "dia": number | null,
       "mgdl": number | null, "tag": "fasting" | "before meal" | "after meal" | "bedtime" | null,
       "text": string, "severity": "mild" | "moderate" | "severe" | null,
@@ -492,7 +498,7 @@ async function read(input) {
 const stripFence = text => text.replace(/^\s*```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '');
 const isoDate = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : null);
 
-const NUTRIENTS = ['energyKcal', 'protein', 'carbohydrate', 'sugar', 'fat', 'saturatedFat', 'fibre', 'sodiumMg'];
+const NUTRIENTS = ['energyKcal', 'protein', 'carbohydrate', 'sugar', 'fat', 'saturatedFat', 'fibre', 'sodiumMg', 'potassiumMg', 'magnesiumMg', 'calciumMg', 'ironMg', 'zincMg'];
 const ALLERGENS = ['milk', 'egg', 'peanut', 'tree nuts', 'soy', 'gluten', 'fish', 'shellfish', 'sesame', 'mustard'];
 
 /** Check and coerce a label reply; nothing from the model is trusted as-is. */
@@ -587,8 +593,8 @@ function parseMeal(text) {
       grams: num(i.grams),
       assumption: str(i.assumption).slice(0, 160),
       nutrition: Object.fromEntries(
-        ['energyKcal', 'protein', 'carbohydrate', 'fat', 'sugar', 'fibre', 'sodiumMg']
-          .map(k => [k, k === 'sodiumMg' ? numMg(i[k]) : num(i[k])])
+        ['energyKcal', 'protein', 'carbohydrate', 'fat', 'sugar', 'fibre', 'sodiumMg', 'potassiumMg', 'magnesiumMg', 'calciumMg', 'ironMg', 'zincMg']
+          .map(k => [k, k.endsWith('Mg') ? numMg(i[k]) : num(i[k])])
           .filter(([, v]) => v !== undefined)
       ),
       confidence: ['high', 'medium', 'low'].includes(i.confidence) ? i.confidence : 'low',

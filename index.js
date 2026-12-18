@@ -1248,6 +1248,10 @@ app.get('/food/barcode/:code', authenticateToken, async (req, res) => {
         // Many packs list salt, not sodium: 1 g salt = 400 mg sodium.
         sodiumMg: num(n.sodium_100g) !== undefined ? Math.round(n.sodium_100g * 1000)
           : num(n.salt_100g) !== undefined ? Math.round(n.salt_100g * 400) : undefined,
+        // Open Food Facts stores minerals in grams per 100 g.
+        ...Object.fromEntries([['potassiumMg', 'potassium_100g'], ['magnesiumMg', 'magnesium_100g'], ['calciumMg', 'calcium_100g'], ['ironMg', 'iron_100g'], ['zincMg', 'zinc_100g']]
+          .filter(([, f]) => num(n[f]) !== undefined)
+          .map(([k, f]) => [k, Math.round(n[f] * 100000) / 100])),
       },
       nutriScore: p.nutriscore_grade && /^[a-e]$/.test(p.nutriscore_grade) ? p.nutriscore_grade : undefined,
       novaGroup: num(p.nova_group),
@@ -1652,7 +1656,7 @@ app.delete('/saved-foods/:id', authenticateToken, async (req, res) => {
 // Intake log: what was eaten on a day, with the nutrients for the amount
 // eaten already worked out by the app. The server stores and returns them; the
 // daily totals are a sum the app does, so they always match what is on screen.
-const NUTRIENT_KEYS = ['energyKcal', 'protein', 'carbohydrate', 'sugar', 'fat', 'saturatedFat', 'fibre', 'sodiumMg'];
+const NUTRIENT_KEYS = ['energyKcal', 'protein', 'carbohydrate', 'sugar', 'fat', 'saturatedFat', 'fibre', 'sodiumMg', 'potassiumMg', 'magnesiumMg', 'calciumMg', 'ironMg', 'zincMg'];
 
 app.get('/food-logs', authenticateToken, async (req, res) => {
   if (!schema.food) return dataUnavailable(res);
@@ -1707,7 +1711,7 @@ app.post('/food-logs', authenticateToken, async (req, res) => {
   for (const key of NUTRIENT_KEYS) {
     const value = req.body.nutrition?.[key];
     if (typeof value === 'number' && Number.isFinite(value) && value >= 0 && value < 1000000) {
-      nutrition[key] = Math.round(value * 10) / 10;
+      nutrition[key] = Math.round(value * 100) / 100;
     }
   }
   const amount = typeof req.body.amount === 'string' ? req.body.amount.trim().slice(0, 40) : '';
@@ -1732,7 +1736,7 @@ app.put('/food-logs/:id', authenticateToken, async (req, res) => {
   for (const key of NUTRIENT_KEYS) {
     const value = req.body.nutrition?.[key];
     if (typeof value === 'number' && Number.isFinite(value) && value >= 0 && value < 1000000) {
-      nutrition[key] = Math.round(value * 10) / 10;
+      nutrition[key] = Math.round(value * 100) / 100;
     }
   }
   const amount = typeof req.body.amount === 'string' ? req.body.amount.trim().slice(0, 40) : '';

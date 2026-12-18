@@ -118,6 +118,11 @@ const NUTRIENTS = [
   ['saturatedFat', /saturate[sd]?(?:\s*fat(?:ty\s*acids)?)?[^\d\n]{0,25}?(\d+(?:\.\d+)?)\s*g\b/i],
   ['fibre', /(?:dietary\s*)?fib(?:re|er)[^\d\n]{0,25}?(\d+(?:\.\d+)?)\s*g\b/i],
   ['sodiumMg', /sodium[^\d\n]{0,25}?(\d+(?:\.\d+)?)\s*mg\b/i],
+  ['potassiumMg', /potassium[^\d\n]{0,25}?(\d+(?:\.\d+)?)\s*mg\b/i],
+  ['magnesiumMg', /magnesium[^\d\n]{0,25}?(\d+(?:\.\d+)?)\s*mg\b/i],
+  ['calciumMg', /calcium[^\d\n]{0,25}?(\d+(?:\.\d+)?)\s*mg\b/i],
+  ['ironMg', /\biron[^\d\n]{0,25}?(\d+(?:\.\d+)?)\s*mg\b/i],
+  ['zincMg', /zinc[^\d\n]{0,25}?(\d+(?:\.\d+)?)\s*mg\b/i],
 ];
 
 /** Values as printed (normally per 100 g). Only nutrients actually found. */
