@@ -1671,6 +1671,29 @@ app.get('/food-logs', authenticateToken, async (req, res) => {
   }
 });
 
+// Food logs for a range of days (at most 62), for the calendar.
+app.get('/food-logs/range', authenticateToken, async (req, res) => {
+  if (!schema.food) return dataUnavailable(res);
+  const { from, to } = req.query;
+  if (!ISO_DATE.test(from || '') || !ISO_DATE.test(to || '') || from > to) {
+    return res.status(400).json({ error: 'from and to must be YYYY-MM-DD, from <= to' });
+  }
+  if ((Date.parse(to) - Date.parse(from)) / 86400000 > 62) {
+    return res.status(400).json({ error: 'At most 62 days at a time' });
+  }
+  try {
+    const [rows] = await pool.execute(
+      `SELECT id, log_date, name, amount, nutrition FROM food_logs
+        WHERE user_email = ? AND log_date BETWEEN ? AND ? ORDER BY log_date, id`,
+      [req.user.email, from, to]
+    );
+    res.json(rows);
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: 'Database error' });
+  }
+});
+
 app.post('/food-logs', authenticateToken, async (req, res) => {
   if (!schema.food) return res.status(503).json({ error: 'Food tracking is not available on this server' });
   const name = typeof req.body.name === 'string' ? req.body.name.trim().slice(0, 255) : '';
