@@ -18,12 +18,12 @@
 
 const sharp = require('sharp');
 
-// Models to try, in order. Flash-Lite goes first: it answers in a few seconds
-// and is rarely overloaded, where the full Flash model on the free tier was
-// measured timing out or returning 503 on four requests out of five. Flash
-// stays as the second choice for when Lite is the one having a bad moment.
+// Accuracy first: the full Flash model reads first, Flash-Lite is the backup
+// when Flash is overloaded or times out. Flash-Lite used to go first because
+// the full Flash model on the free tier was once measured timing out or
+// returning 503 on four requests out of five; the fallback covers that.
 // GEMINI_MODEL overrides the list (comma-separated).
-const MODELS = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite,gemini-flash-latest')
+const MODELS = (process.env.GEMINI_MODEL || 'gemini-flash-latest,gemini-3.5-flash-lite')
   .split(',').map(m => m.trim()).filter(Boolean);
 const MODEL = MODELS[0];
 const endpoint = model =>
@@ -32,7 +32,7 @@ const endpoint = model =>
 const MAX_EDGE = 2000;
 // Per attempt. The app waits 150s for a scan in total, which has to cover
 // every attempt here plus the Tesseract fallback after them.
-const TIMEOUT_MS = 25000;
+const TIMEOUT_MS = 40000;
 const RETRY_WAIT_MS = 1500;
 
 const PRESCRIPTION_PROMPT = `You read prescriptions and return the medicines on them.
@@ -303,11 +303,10 @@ async function prepare(input) {
 }
 
 /** One generateContent call to one model. */
-// Reading an image needs little reasoning: low thinking answers much sooner
-// with the same result. A model that rejects the setting is asked again
+// Accuracy first: full thinking by default (GEMINI_THINKING=low for speed). A model that rejects the setting is asked again
 // without it, and remembered so later calls skip it.
 const NO_THINKING_CONFIG = new Set();
-const thinkingFor = model => (NO_THINKING_CONFIG.has(model) ? {} : { thinkingConfig: { thinkingLevel: 'low' } });
+const thinkingFor = model => (NO_THINKING_CONFIG.has(model) ? {} : { thinkingConfig: { thinkingLevel: process.env.GEMINI_THINKING || 'high' } });
 
 async function callModel(model, jpeg, prompt, json, timeoutMs = TIMEOUT_MS, schema = null) {
   const first = await callModelOnce(model, jpeg, prompt, json, timeoutMs, schema);
@@ -538,9 +537,9 @@ const weakPrescription = d =>
 
 /**
  * Read a prescription image into medicines. Same result shape as vision.read.
- * The fast model goes first; a weak reading (nothing found, or any name read
- * with low confidence) is read again by the stronger model, and the better
- * of the two is kept.
+ * If the backup model had to do the reading and it is weak (nothing found, or
+ * any name read with low confidence), the strongest model reads it again and
+ * the better of the two is kept.
  */
 async function read(input) {
   const result = await generate(input, PRESCRIPTION_PROMPT, true, { schema: PRESCRIPTION_SCHEMA });
@@ -556,7 +555,9 @@ async function read(input) {
 }
 
 async function recheck(input, data, usedModel) {
-  const stronger = MODELS.filter(m => m !== usedModel);
+  // Only worth it when a weaker backup did the reading: re-ask the first
+  // (strongest) model. A weak reading by the strongest model stays as it is.
+  const stronger = usedModel !== MODELS[0] ? [MODELS[0]] : [];
   if (!weakPrescription(data) || !stronger.length) return null;
   const again = await generate(input, PRESCRIPTION_PROMPT, true, { schema: PRESCRIPTION_SCHEMA, models: stronger });
   if (!again.ok) return null;
