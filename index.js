@@ -1061,7 +1061,7 @@ app.post('/scan/auto', authenticateToken, async (req, res) => {
       return res.status(502).json({ error: 'Could not look at that photo right now. Try again.' });
     }
   }
-  const { ok, mealItems, label, model, ...about } = guess;
+  const { ok, mealItems, label, prescription, model, ...about } = guess;
   const sure = about.kind !== 'other' && about.confidence >= 0.6 && !(about.alternative && about.alternativeConfidence >= 0.35);
   if (!sure) return res.json({ ...about, result: null });
 
@@ -1080,7 +1080,13 @@ app.post('/scan/auto', authenticateToken, async (req, res) => {
       }
       case 'prescription':
       case 'medicine': {
-        for (const [name, reader] of [['vision', vision], ['gemini', gemini]]) {
+        // Already read in the scan call when that reading found medicines;
+        // otherwise the dedicated readers run as before.
+        const readers = [['vision', vision], ['gemini', gemini]];
+        if (prescription?.ok && prescription.data.isPrescription && prescription.data.medicines.length) {
+          readers.unshift(['gemini', { isAvailable: () => true, read: async () => prescription }]);
+        }
+        for (const [name, reader] of readers) {
           if (!reader.isAvailable()) continue;
           const r = await reader.read(buffer);
           if (r.ok && r.data.isPrescription && r.data.medicines.length) {

@@ -235,15 +235,19 @@ Reply with JSON only, in this shape:
   "alternative": one of the kinds or null, "alternativeConfidence": number 0..1,
   "summary": string (under 8 words),
   "meal": object or null,   // ONLY when kind is "meal": the object described in SECTION A
-  "label": object or null   // ONLY when kind is "food_label": the object described in SECTION B
+  "label": object or null,  // ONLY when kind is "food_label": the object described in SECTION B
+  "prescription": object or null // ONLY when kind is "prescription" or "medicine": the object described in SECTION C
 }
-Give an alternative only if the photo could reasonably be read as it. For any other kind, set "meal" and "label" to null and stop: other kinds are read separately.
+Give an alternative only if the photo could reasonably be read as it. Fill only the section for the kind you chose and set the others to null. For a diet chart, lab report or other, set all three to null and stop: those are read separately.
 
 === SECTION A: meal (follow these rules exactly) ===
 ${MEAL_PROMPT}
 
 === SECTION B: food label (follow these rules exactly) ===
-${LABEL_PROMPT}`;
+${LABEL_PROMPT}
+
+=== SECTION C: prescription or medicine packaging (follow these rules exactly) ===
+${PRESCRIPTION_PROMPT}`;
 
 const VOICE_PROMPT = `You turn one spoken request to the FitLens app into actions. The request arrives either as a voice recording or as text from speech recognition. Speakers are often from Nepal or South Asia and may mix English with Nepali or Hindi (e.g. "dal bhat", "roti", "momo", "chiya", "ek gilas pani"); expect accents and small mishearings ("hundred grams" means 100 g, "rotty" means roti). Interpret Nepali numbers too (ek=1, dui=2, tin=3, char=4, panch=5).
 
@@ -299,7 +303,25 @@ async function prepare(input) {
 }
 
 /** One generateContent call to one model. */
-async function callModel(model, jpeg, prompt, json, timeoutMs = TIMEOUT_MS) {
+// Reading an image needs little reasoning: low thinking answers much sooner
+// with the same result. A model that rejects the setting is asked again
+// without it, and remembered so later calls skip it.
+const NO_THINKING_CONFIG = new Set();
+const thinkingFor = model => (NO_THINKING_CONFIG.has(model) ? {} : { thinkingConfig: { thinkingLevel: 'low' } });
+
+async function callModel(model, jpeg, prompt, json, timeoutMs = TIMEOUT_MS, schema = null) {
+  const first = await callModelOnce(model, jpeg, prompt, json, timeoutMs, schema);
+  if (!first.ok && first.status === 400 && /thinking/i.test(first.reason) && !NO_THINKING_CONFIG.has(model)) {
+    NO_THINKING_CONFIG.add(model);
+    return callModelOnce(model, jpeg, prompt, json, timeoutMs, schema);
+  }
+  if (!first.ok && first.status === 400 && schema && /schema/i.test(first.reason)) {
+    return callModelOnce(model, jpeg, prompt, json, timeoutMs, null);
+  }
+  return first;
+}
+
+async function callModelOnce(model, jpeg, prompt, json, timeoutMs = TIMEOUT_MS, schema = null) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   try {
@@ -320,6 +342,8 @@ async function callModel(model, jpeg, prompt, json, timeoutMs = TIMEOUT_MS) {
           // Reading, not writing: no creativity wanted.
           temperature: 0,
           ...(json ? { responseMimeType: 'application/json' } : {}),
+          ...(json && schema ? { responseJsonSchema: schema } : {}),
+          ...thinkingFor(model),
         },
       }),
     });
@@ -370,13 +394,13 @@ async function generate(input, prompt, json, opts = {}) {
 
   const reasons = [];
   for (const model of opts.models || MODELS) {
-    let result = await callModel(model, jpeg, prompt, json, opts.timeoutMs);
+    let result = await callModel(model, jpeg, prompt, json, opts.timeoutMs, opts.schema);
     // "Overloaded" usually clears within a second or two, so it earns one
     // more try on the same model before moving on.
     if (!result.ok && result.status === 503) {
       reasons.push(result.reason);
       await new Promise(resolve => setTimeout(resolve, RETRY_WAIT_MS));
-      result = await callModel(model, jpeg, prompt, json, opts.timeoutMs);
+      result = await callModel(model, jpeg, prompt, json, opts.timeoutMs, opts.schema);
     }
     if (result.ok) return result;
     reasons.push(result.reason);
@@ -484,14 +508,66 @@ function parsePrescription(text) {
   };
 }
 
-/** Read a prescription image into medicines. Same result shape as vision.read. */
+const PRESCRIPTION_SCHEMA = {
+  type: 'object',
+  properties: {
+    isPrescription: { type: 'boolean' },
+    handwritten: { type: 'boolean' },
+    legibilityNote: { type: 'string' },
+    medicines: {
+      type: 'array',
+      items: {
+        type: 'object',
+        properties: {
+          name: { type: 'string' },
+          dosage: { type: 'string' },
+          duration: { type: 'string' },
+          instructions: { type: 'string' },
+          confidence: { type: 'string', enum: ['high', 'medium', 'low'] },
+        },
+        required: ['name', 'dosage', 'duration', 'instructions', 'confidence'],
+      },
+    },
+  },
+  required: ['isPrescription', 'handwritten', 'legibilityNote', 'medicines'],
+};
+
+/** A reading worth a second look by the stronger model. */
+const weakPrescription = d =>
+  d.isPrescription && (d.medicines.length === 0 || d.medicines.some(m => m.confidence === 'low'));
+
+/**
+ * Read a prescription image into medicines. Same result shape as vision.read.
+ * The fast model goes first; a weak reading (nothing found, or any name read
+ * with low confidence) is read again by the stronger model, and the better
+ * of the two is kept.
+ */
 async function read(input) {
-  const result = await generate(input, PRESCRIPTION_PROMPT, true);
+  const result = await generate(input, PRESCRIPTION_PROMPT, true, { schema: PRESCRIPTION_SCHEMA });
   if (!result.ok) return result;
+  let data;
   try {
-    return { ok: true, data: parsePrescription(result.text), model: result.model };
+    data = parsePrescription(result.text);
   } catch (err) {
     return { ok: false, reason: `Gemini reply was not usable JSON: ${err.message}` };
+  }
+  const second = await recheck(input, data, result.model);
+  return second || { ok: true, data, model: result.model };
+}
+
+async function recheck(input, data, usedModel) {
+  const stronger = MODELS.filter(m => m !== usedModel);
+  if (!weakPrescription(data) || !stronger.length) return null;
+  const again = await generate(input, PRESCRIPTION_PROMPT, true, { schema: PRESCRIPTION_SCHEMA, models: stronger });
+  if (!again.ok) return null;
+  try {
+    const d2 = parsePrescription(again.text);
+    const lows = d => d.medicines.filter(m => m.confidence === 'low').length;
+    const better = d2.medicines.length > data.medicines.length ||
+      (d2.medicines.length === data.medicines.length && lows(d2) < lows(data));
+    return better ? { ok: true, data: d2, model: again.model } : null;
+  } catch {
+    return null;
   }
 }
 
@@ -723,6 +799,12 @@ async function scan(input) {
   }
   if (kind === 'food_label' && d.label) {
     try { out.label = parseLabel(JSON.stringify(d.label)); } catch {}
+  }
+  if ((kind === 'prescription' || kind === 'medicine') && d.prescription) {
+    try {
+      const p = parsePrescription(JSON.stringify(d.prescription));
+      out.prescription = (await recheck(input, p, result.model)) || { ok: true, data: p, model: result.model };
+    } catch {}
   }
   return out;
 }
