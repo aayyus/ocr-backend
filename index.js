@@ -2491,6 +2491,8 @@ app.get('/care-links/:id/summary', authenticateToken, async (req, res) => {
 
 const { OAuth2Client } = require('google-auth-library');
 const googleOAuth = new OAuth2Client();
+// Fetch Google's signing certificates at boot, not during the first sign-in.
+googleOAuth.getFederatedSignonCertsAsync().catch(() => {});
 function googleClientIds() {
   return String(process.env.GOOGLE_OAUTH_CLIENT_IDS || '').split(',').map(s => s.trim()).filter(Boolean);
 }

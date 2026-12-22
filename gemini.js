@@ -30,9 +30,10 @@ const endpoint = model =>
   `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
 const MAX_EDGE = 2000;
-// Per attempt. The app waits 150s for a scan in total, which has to cover
-// every attempt here plus the Tesseract fallback after them.
+// Per attempt, and capped by the time left for the whole request: the app
+// gives up on a scan at 120 s, so one generate() never runs past 100 s.
 const TIMEOUT_MS = 40000;
+const TOTAL_MS = 100000;
 const RETRY_WAIT_MS = 1500;
 
 const PRESCRIPTION_PROMPT = `You read prescriptions and return the medicines on them.
@@ -294,6 +295,20 @@ function isAvailable() {
   return Boolean(process.env.GEMINI_API_KEY);
 }
 
+// One scan can reach several readers (scan, recheck, dedicated reader):
+// prepare each uploaded image once.
+const preparedCache = new WeakMap();
+function prepared(input) {
+  if (!Buffer.isBuffer(input)) return prepare(input);
+  let p = preparedCache.get(input);
+  if (!p) {
+    p = prepare(input);
+    preparedCache.set(input, p);
+    p.catch(() => preparedCache.delete(input));
+  }
+  return p;
+}
+
 async function prepare(input) {
   return sharp(input, { failOn: 'none' })
     .rotate()
@@ -386,20 +401,24 @@ async function generate(input, prompt, json, opts = {}) {
 
   let jpeg;
   try {
-    jpeg = await prepare(input);
+    jpeg = await prepared(input);
   } catch (err) {
     return { ok: false, reason: `image preparation failed: ${err.message}` };
   }
 
+  const end = Date.now() + (opts.totalMs || TOTAL_MS);
+  const left = () => end - Date.now();
   const reasons = [];
   for (const model of opts.models || MODELS) {
-    let result = await callModel(model, jpeg, prompt, json, opts.timeoutMs, opts.schema);
+    if (left() < 5000) { reasons.push(`${model} skipped: out of time`); break; }
+    const budget = () => Math.min(opts.timeoutMs || TIMEOUT_MS, left());
+    let result = await callModel(model, jpeg, prompt, json, budget(), opts.schema);
     // "Overloaded" usually clears within a second or two, so it earns one
-    // more try on the same model before moving on.
-    if (!result.ok && result.status === 503) {
+    // more try on the same model, when there is time for it.
+    if (!result.ok && [500, 503, 504].includes(result.status) && left() > 20000) {
       reasons.push(result.reason);
       await new Promise(resolve => setTimeout(resolve, RETRY_WAIT_MS));
-      result = await callModel(model, jpeg, prompt, json, opts.timeoutMs, opts.schema);
+      result = await callModel(model, jpeg, prompt, json, budget(), opts.schema);
     }
     if (result.ok) return result;
     reasons.push(result.reason);
