@@ -1061,7 +1061,7 @@ app.post('/scan/auto', authenticateToken, async (req, res) => {
       return res.status(502).json({ error: 'Could not look at that photo right now. Try again.' });
     }
   }
-  const { ok, mealItems, label, prescription, model, ...about } = guess;
+  const { ok, mealItems, label, prescription, dietMeals, lab, model, ...about } = guess;
   const sure = about.kind !== 'other' && about.confidence >= 0.6 && !(about.alternative && about.alternativeConfidence >= 0.35);
   if (!sure) return res.json({ ...about, result: null });
 
@@ -1107,7 +1107,8 @@ app.post('/scan/auto', authenticateToken, async (req, res) => {
         return reply(null);
       }
       case 'diet_chart': {
-        const r = await gemini.readDiet(buffer);
+        // Read in the scan call when it found meals; else the dedicated reader.
+        const r = dietMeals && dietMeals.length ? { ok: true, meals: dietMeals, model } : await gemini.readDiet(buffer);
         if (!r.ok) return reply(null);
         const meals = r.meals.map(m => {
           const usual = food.parseDietPlan(m.name)[0];
@@ -1116,7 +1117,7 @@ app.post('/scan/auto', authenticateToken, async (req, res) => {
         return reply({ text: '', meals, meta: { reader: 'gemini', model: r.model } });
       }
       case 'lab_report': {
-        const r = await gemini.readLab(buffer);
+        const r = lab ? { ok: true, data: lab, model } : await gemini.readLab(buffer);
         return reply(r.ok ? { ...r.data, meta: { reader: 'gemini', model: r.model } } : null);
       }
     }

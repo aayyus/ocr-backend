@@ -237,9 +237,11 @@ Reply with JSON only, in this shape:
   "summary": string (under 8 words),
   "meal": object or null,   // ONLY when kind is "meal": the object described in SECTION A
   "label": object or null,  // ONLY when kind is "food_label": the object described in SECTION B
-  "prescription": object or null // ONLY when kind is "prescription" or "medicine": the object described in SECTION C
+  "prescription": object or null, // ONLY when kind is "prescription" or "medicine": the object described in SECTION C
+  "diet": object or null,   // ONLY when kind is "diet_chart": the object described in SECTION D
+  "lab": object or null     // ONLY when kind is "lab_report": the object described in SECTION E
 }
-Give an alternative only if the photo could reasonably be read as it. Fill only the section for the kind you chose and set the others to null. For a diet chart, lab report or other, set all three to null and stop: those are read separately.
+Give an alternative only if the photo could reasonably be read as it. Fill only the section for the kind you chose and set the others to null. For "other", set all of them to null.
 
 === SECTION A: meal (follow these rules exactly) ===
 ${MEAL_PROMPT}
@@ -248,7 +250,13 @@ ${MEAL_PROMPT}
 ${LABEL_PROMPT}
 
 === SECTION C: prescription or medicine packaging (follow these rules exactly) ===
-${PRESCRIPTION_PROMPT}`;
+${PRESCRIPTION_PROMPT}
+
+=== SECTION D: diet chart or meal plan (follow these rules exactly) ===
+${DIET_PROMPT}
+
+=== SECTION E: laboratory report (follow these rules exactly) ===
+${LAB_PROMPT}`;
 
 const VOICE_PROMPT = `You turn one spoken request to the FitLens app into actions. The request arrives either as a voice recording or as text from speech recognition. Speakers are often from Nepal or South Asia and may mix English with Nepali or Hindi (e.g. "dal bhat", "roti", "momo", "chiya", "ek gilas pani"); expect accents and small mishearings ("hundred grams" means 100 g, "rotty" means roti). Interpret Nepali numbers too (ek=1, dui=2, tin=3, char=4, panch=5).
 
@@ -819,6 +827,15 @@ async function scan(input) {
   }
   if (kind === 'food_label' && d.label) {
     try { out.label = parseLabel(JSON.stringify(d.label)); } catch {}
+  }
+  if (kind === 'diet_chart' && d.diet) {
+    try { out.dietMeals = parseDiet(JSON.stringify(d.diet)); } catch {}
+  }
+  if (kind === 'lab_report' && d.lab) {
+    try {
+      const lab = parseLab(JSON.stringify(d.lab));
+      if (lab.tests.length) out.lab = lab;
+    } catch {}
   }
   if ((kind === 'prescription' || kind === 'medicine') && d.prescription) {
     try {
