@@ -389,7 +389,9 @@ app.get('/health', (_req, res) => {
 
 // User registration endpoint
 app.post('/register', registerLimiter, async (req, res) => {
-  const { email, password, name } = req.body;
+  const { password, name } = req.body;
+  // Emails are matched without regard to capitals: Bob@x.com is bob@x.com.
+  const email = String(req.body.email || '').trim().toLowerCase();
 
   if (!email || !password || !name) {
     return res.status(400).json({ error: 'Email, password and name are required' });
@@ -399,7 +401,7 @@ app.post('/register', registerLimiter, async (req, res) => {
   }
 
   try {
-    const [rows] = await pool.execute('SELECT 1 FROM users WHERE email = ?', [email]);
+    const [rows] = await pool.execute('SELECT 1 FROM users WHERE LOWER(email) = ?', [email]);
     if (rows.length) return res.status(409).json({ error: 'User already exists' });
 
     const hash = await bcrypt.hash(password, 10);
@@ -413,14 +415,18 @@ app.post('/register', registerLimiter, async (req, res) => {
 
 // User login endpoint
 app.post('/login', loginLimiter, async (req, res) => {
-  const { email, password } = req.body;
+  const { password } = req.body;
+  const email = String(req.body.email || '').trim().toLowerCase();
 
   if (!email || !password) {
     return res.status(400).json({ error: 'Email and password are required' });
   }
 
   try {
-    const [rows] = await pool.execute('SELECT * FROM users WHERE email = ?', [email]);
+    // Exact match first (uses the index); older accounts saved with capitals
+    // are found by the case-blind match.
+    let [rows] = await pool.execute('SELECT * FROM users WHERE email = ?', [email]);
+    if (!rows.length) [rows] = await pool.execute('SELECT * FROM users WHERE LOWER(email) = ?', [email]);
     if (!rows.length) return res.status(401).json({ error: 'Invalid credentials' });
 
     const user = rows[0];
@@ -1045,7 +1051,8 @@ app.post('/scan/classify', authenticateToken, async (req, res) => {
  * `hint` (form field) skips classification when the person already chose.
  */
 const SCAN_KINDS = ['prescription', 'medicine', 'food_label', 'meal', 'diet_chart', 'lab_report'];
-app.post('/scan/auto', authenticateToken, async (req, res) => {
+app.post('/scan/auto', authenticateToken, (req, res) => gemini.withDeadline(105000, () => scanAuto(req, res)));
+async function scanAuto(req, res) {
   const buffer = await receiveImage(req, res);
   if (!buffer) return;
   if (!gemini.isAvailable()) return res.status(503).json({ error: 'Automatic scanning is not set up on this server' });
@@ -1069,7 +1076,7 @@ app.post('/scan/auto', authenticateToken, async (req, res) => {
   try {
     switch (about.kind) {
       case 'meal': {
-        if (mealItems) return reply({ items: mealItems, meta: { reader: 'gemini', model } });
+        if (mealItems?.length) return reply({ items: mealItems, meta: { reader: 'gemini', model } });
         const r = await gemini.readMeal(buffer);
         return reply(r.ok ? { items: r.items, meta: { reader: 'gemini', model: r.model } } : null);
       }
@@ -1125,7 +1132,7 @@ app.post('/scan/auto', authenticateToken, async (req, res) => {
     console.error('Scan read failed:', err);
   }
   reply(null);
-});
+}
 
 app.post('/food/scan-meal', authenticateToken, async (req, res) => {
   const buffer = await receiveImage(req, res);
@@ -2451,6 +2458,12 @@ app.get('/care-links/:id/summary', authenticateToken, async (req, res) => {
           .map(r => ({ type: r.type, at: r.at, a: r.a, b: r.b, tag: r.tag })).slice(0, 40);
         health.symptoms = recent(parse(keys.symptom_log))
           .map(r => ({ at: r.at, text: String(r.text || '').slice(0, 200), severity: r.severity })).slice(0, 20);
+        // Their own reminder times, so a watcher's "dose not marked" alert
+        // follows this person's day, not the watcher's.
+        const st = parse(keys.slot_times);
+        if (st && typeof st === 'object') {
+          health.slotTimes = Object.fromEntries(Object.entries(st).filter(([k, v]) => /^[a-z]+$/i.test(k) && /^\d{1,2}:\d{2}$/.test(String(v))));
+        }
         health.updatedAt = rows[0].updated_at;
       }
     }

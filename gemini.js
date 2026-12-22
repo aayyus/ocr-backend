@@ -17,6 +17,10 @@
  */
 
 const sharp = require('sharp');
+const { AsyncLocalStorage } = require('async_hooks');
+// One time limit shared by every model call made for one request.
+const requestDeadline = new AsyncLocalStorage();
+const withDeadline = (ms, fn) => requestDeadline.run(Date.now() + ms, fn);
 
 // Accuracy first: the full Flash model reads first, Flash-Lite is the backup
 // when Flash is overloaded or times out. Flash-Lite used to go first because
@@ -414,7 +418,9 @@ async function generate(input, prompt, json, opts = {}) {
     return { ok: false, reason: `image preparation failed: ${err.message}` };
   }
 
-  const end = Date.now() + (opts.totalMs || TOTAL_MS);
+  const shared = requestDeadline.getStore();
+  const own = Date.now() + (opts.totalMs || TOTAL_MS);
+  const end = shared ? Math.min(shared, own) : own;
   const left = () => end - Date.now();
   const reasons = [];
   for (const model of opts.models || MODELS) {
@@ -854,6 +860,7 @@ async function transcribe(input) {
 }
 
 module.exports = {
+  withDeadline,
   read, classify, scan, readLabel, readDiet, readMeal, readLab, readVoice, transcribe, converse, isAvailable,
   parsePrescription, parseLabel, parseDiet, parseMeal, parseLab, MODEL, MODELS,
 };
