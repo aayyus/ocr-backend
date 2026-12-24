@@ -18,9 +18,10 @@
 
 const sharp = require('sharp');
 const { AsyncLocalStorage } = require('async_hooks');
-// One time limit shared by every model call made for one request.
+// Shared by every model call made for one request: one time limit, and which
+// models already ran out of time on it, so none is waited for twice.
 const requestDeadline = new AsyncLocalStorage();
-const withDeadline = (ms, fn) => requestDeadline.run(Date.now() + ms, fn);
+const withDeadline = (ms, fn) => requestDeadline.run({ end: Date.now() + ms, hung: new Set() }, fn);
 
 // Accuracy first: the full Flash model reads first, Flash-Lite is the backup
 // when Flash is overloaded or times out. Flash-Lite used to go first because
@@ -35,10 +36,23 @@ const endpoint = model =>
 
 const MAX_EDGE = 2000;
 // Per attempt, and capped by the time left for the whole request: the app
-// gives up on a scan at 120 s, so one generate() never runs past 100 s.
+// gives up on a photo at 150 s, so one generate() never runs past 100 s.
 const TIMEOUT_MS = 40000;
 const TOTAL_MS = 100000;
 const RETRY_WAIT_MS = 1500;
+// Kept back from a slow first model so the backup still gets a turn (half the
+// time left, when less than twice this remains).
+const BACKUP_MS = 25000;
+
+// Think hard only where a mistake is costly. Food is an estimate the person
+// corrects and a label is copied, so they get a quick look. A misread medicine
+// or lab value does harm, so those get full thinking, and long enough to
+// finish: a timeout would hand the photo to the weaker backup model.
+// They also get a second full-size model before Flash-Lite. The free tier
+// counts each model separately, 20 requests a day, and sorting the photo has
+// already used one of the first model's.
+const QUICK = { thinking: 'low' };
+const CAREFUL = { thinking: 'high', timeoutMs: 60000, models: [...new Set([MODELS[0], 'gemini-helium', ...MODELS])] };
 
 const PRESCRIPTION_PROMPT = `You read prescriptions and return the medicines on them.
 
@@ -228,10 +242,11 @@ Reply with JSON only:
 { "kind": one of the kinds, "confidence": number 0..1, "alternative": one of the kinds or null, "alternativeConfidence": number 0..1, "summary": string (under 8 words, e.g. "Plate of dal bhat", "Paracetamol strip") }
 Give an alternative only if the photo could reasonably be read as it (e.g. a food pack showing both the front and the nutrition table).`;
 
-// One look does both jobs for the common case. The photo is classified and,
-// when it is food or a food label, read in the same reply: one upload, one
-// model call. The specialist prompts are embedded whole so the rules match
-// the dedicated readers exactly.
+// One look sorts the photo and, for food, a food label or a diet chart, reads
+// it in the same reply: one upload, one model call. Prescriptions, medicine
+// packs and lab reports are only sorted here, because one call has one
+// thinking level: their own readers look again, carefully. The specialist
+// prompts are embedded whole so the rules match the dedicated readers exactly.
 const SCAN_PROMPT = `${CLASSIFY_PROMPT.replace(/\nReply with JSON only:[\s\S]*$/, '')}
 
 Reply with JSON only, in this shape:
@@ -241,11 +256,9 @@ Reply with JSON only, in this shape:
   "summary": string (under 8 words),
   "meal": object or null,   // ONLY when kind is "meal": the object described in SECTION A
   "label": object or null,  // ONLY when kind is "food_label": the object described in SECTION B
-  "prescription": object or null, // ONLY when kind is "prescription" or "medicine": the object described in SECTION C
-  "diet": object or null,   // ONLY when kind is "diet_chart": the object described in SECTION D
-  "lab": object or null     // ONLY when kind is "lab_report": the object described in SECTION E
+  "diet": object or null    // ONLY when kind is "diet_chart": the object described in SECTION C
 }
-Give an alternative only if the photo could reasonably be read as it. Fill only the section for the kind you chose and set the others to null. For "other", set all of them to null.
+Give an alternative only if the photo could reasonably be read as it. Fill only the section for the kind you chose and set the others to null. For "prescription", "medicine", "lab_report" and "other", set all of them to null and do not read the photo any further: it is read separately.
 
 === SECTION A: meal (follow these rules exactly) ===
 ${MEAL_PROMPT}
@@ -253,14 +266,8 @@ ${MEAL_PROMPT}
 === SECTION B: food label (follow these rules exactly) ===
 ${LABEL_PROMPT}
 
-=== SECTION C: prescription or medicine packaging (follow these rules exactly) ===
-${PRESCRIPTION_PROMPT}
-
-=== SECTION D: diet chart or meal plan (follow these rules exactly) ===
-${DIET_PROMPT}
-
-=== SECTION E: laboratory report (follow these rules exactly) ===
-${LAB_PROMPT}`;
+=== SECTION C: diet chart or meal plan (follow these rules exactly) ===
+${DIET_PROMPT}`;
 
 const VOICE_PROMPT = `You turn one spoken request to the FitLens app into actions. The request arrives either as a voice recording or as text from speech recognition. Speakers are often from Nepal or South Asia and may mix English with Nepali or Hindi (e.g. "dal bhat", "roti", "momo", "chiya", "ek gilas pani"); expect accents and small mishearings ("hundred grams" means 100 g, "rotty" means roti). Interpret Nepali numbers too (ek=1, dui=2, tin=3, char=4, panch=5).
 
@@ -321,35 +328,66 @@ function prepared(input) {
   return p;
 }
 
+// Metadata that can say where or by whom a photo was taken: an EXIF location
+// (tag 0x8825, in either byte order), IPTC text (each entry starts 1C 02) or
+// any XMP. The iPhone writes an empty IPTC block into every JPEG, so the block
+// being there means nothing.
+const isPersonal = ({ exif, iptc, xmp }) =>
+  Boolean(xmp || exif?.includes('8825', 0, 'hex') || exif?.includes('2588', 0, 'hex') || iptc?.includes('1c02', 0, 'hex'));
+
+/**
+ * The app sends an upright JPEG that already fits. Encoding that again is slow
+ * on the free server's tenth of a CPU and can only lose detail, so it goes to
+ * the model as it is. Anything else is turned upright, shrunk and stripped of
+ * its metadata (where it was taken, for one) first.
+ */
 async function prepare(input) {
-  return sharp(input, { failOn: 'none' })
+  const started = Date.now();
+  const image = sharp(input, { failOn: 'none' });
+  const meta = await image.metadata();
+  const fits = Math.max(meta.width, meta.height) <= MAX_EDGE;
+  const upright = (meta.orientation || 1) === 1;
+  const cmyk = meta.channels === 4; // some scanners and print shops
+  if (meta.format === 'jpeg' && !cmyk && fits && upright && !isPersonal(meta)) return input;
+  const jpeg = await image
     .rotate()
     .resize({ width: MAX_EDGE, height: MAX_EDGE, fit: 'inside', withoutEnlargement: true })
     .jpeg({ quality: 88 })
     .toBuffer();
+  console.log(`photo ${meta.width}x${meta.height} shrunk on the server in ${Date.now() - started} ms`);
+  return jpeg;
 }
 
-/** One generateContent call to one model. */
-// Accuracy first: full thinking by default (GEMINI_THINKING=low for speed). A model that rejects the setting is asked again
-// without it, and remembered so later calls skip it.
+// Every reader names its own level; GEMINI_THINKING covers the calls that do
+// not. A model that rejects the setting is asked again without it, and
+// remembered so later calls skip it.
 const NO_THINKING_CONFIG = new Set();
-const thinkingFor = model => (NO_THINKING_CONFIG.has(model) ? {} : { thinkingConfig: { thinkingLevel: process.env.GEMINI_THINKING || 'high' } });
+const levelFor = (model, thinking) => (NO_THINKING_CONFIG.has(model) ? null : thinking || process.env.GEMINI_THINKING || 'high');
 
-async function callModel(model, jpeg, prompt, json, timeoutMs = TIMEOUT_MS, schema = null) {
-  const first = await callModelOnce(model, jpeg, prompt, json, timeoutMs, schema);
+async function callModel(model, jpeg, prompt, opts) {
+  const first = await callModelOnce(model, jpeg, prompt, opts);
   if (!first.ok && first.status === 400 && /thinking/i.test(first.reason) && !NO_THINKING_CONFIG.has(model)) {
     NO_THINKING_CONFIG.add(model);
-    return callModelOnce(model, jpeg, prompt, json, timeoutMs, schema);
+    return callModelOnce(model, jpeg, prompt, opts);
   }
-  if (!first.ok && first.status === 400 && schema && /schema/i.test(first.reason)) {
-    return callModelOnce(model, jpeg, prompt, json, timeoutMs, null);
+  if (!first.ok && first.status === 400 && opts.schema && /schema/i.test(first.reason)) {
+    return callModelOnce(model, jpeg, prompt, { ...opts, schema: null });
   }
   return first;
 }
 
-async function callModelOnce(model, jpeg, prompt, json, timeoutMs = TIMEOUT_MS, schema = null) {
+/** One generateContent call to one model. */
+async function callModelOnce(model, jpeg, prompt, { json, schema, thinking, timeoutMs = TIMEOUT_MS }) {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
+  const level = levelFor(model, thinking);
+  const started = Date.now();
+  // Timings for the server log. Never what was in the photo.
+  const log = (outcome, payload) => {
+    const used = payload?.usageMetadata || {};
+    console.log(`${payload?.modelVersion || model} (${level || 'default'} thinking) ${outcome} in ${Date.now() - started} ms: ` +
+      `photo ${Math.round(jpeg.length / 1024)} KB, ${used.thoughtsTokenCount || 0} tokens thinking, ${used.candidatesTokenCount || 0} answering`);
+  };
   try {
     const response = await fetch(endpoint(model), {
       method: 'POST',
@@ -369,12 +407,13 @@ async function callModelOnce(model, jpeg, prompt, json, timeoutMs = TIMEOUT_MS, 
           temperature: 0,
           ...(json ? { responseMimeType: 'application/json' } : {}),
           ...(json && schema ? { responseJsonSchema: schema } : {}),
-          ...thinkingFor(model),
+          ...(level ? { thinkingConfig: { thinkingLevel: level } } : {}),
         },
       }),
     });
 
     const payload = await response.json().catch(() => null);
+    log(!response.ok ? `failed (${response.status})` : payload ? 'answered' : 'was cut off', payload);
     if (!response.ok) {
       // Google's error message says what is wrong (bad key, quota, model
       // retired) and never echoes the key back.
@@ -394,6 +433,7 @@ async function callModelOnce(model, jpeg, prompt, json, timeoutMs = TIMEOUT_MS, 
     }
     return { ok: true, text, model };
   } catch (err) {
+    log(err.name === 'AbortError' ? 'timed out' : 'failed');
     return {
       ok: false,
       status: err.name === 'AbortError' ? 408 : 0,
@@ -420,26 +460,41 @@ async function generate(input, prompt, json, opts = {}) {
 
   const shared = requestDeadline.getStore();
   const own = Date.now() + (opts.totalMs || TOTAL_MS);
-  const end = shared ? Math.min(shared, own) : own;
+  const end = shared ? Math.min(shared.end, own) : own;
   const left = () => end - Date.now();
   const reasons = [];
-  for (const model of opts.models || MODELS) {
+  const all = opts.models || MODELS;
+  const models = all.filter(m => !shared?.hung.has(m));
+  for (const model of models) {
     if (left() < 5000) { reasons.push(`${model} skipped: out of time`); break; }
-    const budget = () => Math.min(opts.timeoutMs || TIMEOUT_MS, left());
-    let result = await callModel(model, jpeg, prompt, json, budget(), opts.schema);
-    // "Overloaded" usually clears within a second or two, so it earns one
-    // more try on the same model, when there is time for it.
-    if (!result.ok && [500, 503, 504].includes(result.status) && left() > 20000) {
+    const last = model === models[models.length - 1];
+    // Not enough time left for this one and the backup: go to the backup.
+    if (!last && model !== all[0] && left() < 2 * BACKUP_MS) continue;
+    const ask = () => callModel(model, jpeg, prompt, {
+      json,
+      schema: opts.schema,
+      thinking: opts.thinking,
+      timeoutMs: Math.min(opts.timeoutMs || TIMEOUT_MS, last ? left() : Math.max(left() / 2, left() - BACKUP_MS)),
+    });
+    const asked = Date.now();
+    let result = await ask();
+    // "Overloaded" usually clears within a second or two, so it earns one more
+    // try on the same model, when there is time for it. One that took long to
+    // say so is not worth that wait again while there are others to ask.
+    const slow = Date.now() - asked > 10000;
+    if (!result.ok && [500, 503, 504].includes(result.status) && left() > 20000 && (last || !slow)) {
       reasons.push(result.reason);
       await new Promise(resolve => setTimeout(resolve, RETRY_WAIT_MS));
-      result = await callModel(model, jpeg, prompt, json, budget(), opts.schema);
+      result = await ask();
     }
+    // Whatever went wrong, the next model still gets its turn: one can refuse
+    // a request, or garble its answer, that another handles.
+    if (result.ok && json && !isJson(result.text)) result = { ok: false, reason: `${model} sent unusable JSON` };
     if (result.ok) return result;
+    if (result.status === 408) shared?.hung.add(model);
     reasons.push(result.reason);
-    // A rejected key or a blocked request will not improve on another model.
-    if ([400, 401, 403].includes(result.status)) break;
   }
-  return { ok: false, reason: `Gemini: ${reasons.join('; ')}` };
+  return { ok: false, reason: `Gemini: ${reasons.join('; ') || 'every model already timed out'}` };
 }
 
 /**
@@ -575,7 +630,7 @@ const weakPrescription = d =>
  * the better of the two is kept.
  */
 async function read(input) {
-  const result = await generate(input, PRESCRIPTION_PROMPT, true, { schema: PRESCRIPTION_SCHEMA });
+  const result = await generate(input, PRESCRIPTION_PROMPT, true, { ...CAREFUL, schema: PRESCRIPTION_SCHEMA });
   if (!result.ok) return result;
   let data;
   try {
@@ -592,7 +647,7 @@ async function recheck(input, data, usedModel) {
   // (strongest) model. A weak reading by the strongest model stays as it is.
   const stronger = usedModel !== MODELS[0] ? [MODELS[0]] : [];
   if (!weakPrescription(data) || !stronger.length) return null;
-  const again = await generate(input, PRESCRIPTION_PROMPT, true, { schema: PRESCRIPTION_SCHEMA, models: stronger });
+  const again = await generate(input, PRESCRIPTION_PROMPT, true, { ...CAREFUL, schema: PRESCRIPTION_SCHEMA, models: stronger });
   if (!again.ok) return null;
   try {
     const d2 = parsePrescription(again.text);
@@ -606,6 +661,7 @@ async function recheck(input, data, usedModel) {
 }
 
 const stripFence = text => text.replace(/^\s*```(?:json)?\s*/i, '').replace(/\s*```\s*$/, '');
+const isJson = text => { try { JSON.parse(stripFence(text)); return true; } catch { return false; } };
 const isoDate = v => (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : null);
 
 const NUTRIENTS = ['energyKcal', 'protein', 'carbohydrate', 'sugar', 'fat', 'saturatedFat', 'fibre', 'sodiumMg', 'potassiumMg', 'magnesiumMg', 'calciumMg', 'ironMg', 'zincMg'];
@@ -669,7 +725,7 @@ function parseDiet(text) {
 
 /** Read a food pack photo into fields. */
 async function readLabel(input) {
-  const result = await generate(input, LABEL_PROMPT, true);
+  const result = await generate(input, LABEL_PROMPT, true, QUICK);
   if (!result.ok) return result;
   try {
     return { ok: true, data: parseLabel(result.text), model: result.model };
@@ -713,7 +769,7 @@ function parseMeal(text) {
 
 /** Estimate what is on a plate. Always an estimate; the app says so. */
 async function readMeal(input) {
-  const result = await generate(input, MEAL_PROMPT, true);
+  const result = await generate(input, MEAL_PROMPT, true, QUICK);
   if (!result.ok) return result;
   try {
     return { ok: true, items: parseMeal(result.text), model: result.model };
@@ -743,7 +799,7 @@ function parseLab(text) {
 
 /** Copy the rows off a lab report. */
 async function readLab(input) {
-  const result = await generate(input, LAB_PROMPT, true);
+  const result = await generate(input, LAB_PROMPT, true, CAREFUL);
   if (!result.ok) return result;
   try {
     return { ok: true, data: parseLab(result.text), model: result.model };
@@ -803,11 +859,12 @@ async function classify(input) {
 }
 
 /**
- * Classify a photo and, for food or a food label, read it in the same call.
- * Resolves the classify fields plus `mealItems` or `label` when read.
+ * Sort a photo and, for food, a food label or a diet chart, read it in the
+ * same call. Resolves the classify fields plus `mealItems`, `label` or
+ * `dietMeals` when read; the other kinds go to their own readers.
  */
 async function scan(input) {
-  const result = await generate(input, SCAN_PROMPT, true);
+  const result = await generate(input, SCAN_PROMPT, true, QUICK);
   if (!result.ok) return result;
   let d;
   try {
@@ -836,18 +893,6 @@ async function scan(input) {
   }
   if (kind === 'diet_chart' && d.diet) {
     try { out.dietMeals = parseDiet(JSON.stringify(d.diet)); } catch {}
-  }
-  if (kind === 'lab_report' && d.lab) {
-    try {
-      const lab = parseLab(JSON.stringify(d.lab));
-      if (lab.tests.length) out.lab = lab;
-    } catch {}
-  }
-  if ((kind === 'prescription' || kind === 'medicine') && d.prescription) {
-    try {
-      const p = parsePrescription(JSON.stringify(d.prescription));
-      out.prescription = (await recheck(input, p, result.model)) || { ok: true, data: p, model: result.model };
-    } catch {}
   }
   return out;
 }

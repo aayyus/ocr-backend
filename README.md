@@ -71,7 +71,8 @@ downscaling cancels it.
 | `ANTHROPIC_API_KEY` | no | Enables reader 1 (best quality, handwriting). |
 | `GEMINI_API_KEY` | no | Free key from aistudio.google.com/apikey. Reads handwriting; tried after Claude and before Google Vision, and also reads food labels and diet charts. On the free tier Google may use submitted images to improve its products. |
 | `GOOGLE_OAUTH_CLIENT_IDS` | no | Comma-separated Google OAuth client IDs (iOS, Android, web) that Google sign-in tokens may be issued to. Without it, Google sign-in is off. |
-| `GEMINI_MODEL` | no | Comma-separated models to try in order. Defaults to `gemini-3.5-flash-lite,gemini-flash-latest`. |
+| `GEMINI_MODEL` | no | Comma-separated models to try in order. Defaults to `gemini-flash-latest,gemini-3.5-flash-lite`. Prescriptions, medicine packs and lab reports also try `gemini-helium` after the first. |
+| `GEMINI_THINKING` | no | `low`, `medium` or `high` (default) for calls without a level of their own. Food, labels and the Scan tab's first look always use `low`; prescriptions, medicine packs and lab reports always use `high`. |
 | `GOOGLE_VISION_API_KEY` | no | Enables reader 2. Restrict the key to the Cloud Vision API. |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | no | Alternative to the above: the whole service-account key file as one value. Needed when an org policy blocks API key creation. |
 | `OCR_MULTI_PASS` | no | `1` runs a second Tesseract segmentation pass: ~1 more token found, roughly double the time. |

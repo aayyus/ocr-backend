@@ -551,7 +551,10 @@ async function readText(buffer) {
 
 // Upload image, recognise text, then extract medicines
 app.post('/upload', authenticateToken, (req, res) => {
-  upload.single('image')(req, res, async err => {
+  // One time limit for all the models, so a finished reading, or the text
+  // fallback after them (it can take a minute more), gets back inside the app's
+  // 180 s. Set in here: multer's callback loses a limit set outside it.
+  upload.single('image')(req, res, err => gemini.withDeadline(100000, async () => {
     if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
       return res.status(413).json({ error: 'File too large. Max size is 10MB.' });
     } else if (err) {
@@ -656,7 +659,7 @@ app.post('/upload', authenticateToken, (req, res) => {
       console.error('Reading failed:', err);
       res.status(500).json({ error: 'Could not read the image. Try a clearer photo.' });
     }
-  });
+  }));
 });
 
 // Columns every medicine read returns. start_date comes back as a plain
@@ -1042,19 +1045,28 @@ app.post('/scan/classify', authenticateToken, async (req, res) => {
 
 /**
  * One step for the Scan tab: upload once, and get back what the photo is AND
- * its reading. Food and labels are read in the same model call as the
- * classification; medicines, prescriptions, diet charts and lab reports go to
- * their dedicated readers here on the server with the same image. Replies:
+ * its reading. Food, labels and diet charts are read in the same quick model
+ * call that sorts the photo; medicines, prescriptions and lab reports then go
+ * to their own careful readers here on the server with the same image. Replies:
  *   { kind, confidence, alternative, alternativeConfidence, summary, result }
  * `result` matches the dedicated route's reply for that kind, or is null when
  * the app should ask (unsure) or retry through the dedicated route.
  * `hint` (form field) skips classification when the person already chose.
  */
 const SCAN_KINDS = ['prescription', 'medicine', 'food_label', 'meal', 'diet_chart', 'lab_report'];
-app.post('/scan/auto', authenticateToken, (req, res) => gemini.withDeadline(105000, () => scanAuto(req, res)));
+app.post('/scan/auto', authenticateToken, (req, res) => {
+  const started = Date.now();
+  res.on('close', () => {
+    const { kind = 'not sorted', uploaded = Date.now() } = res.locals;
+    const end = res.writableFinished ? 'took' : 'was given up by the phone after';
+    console.log(`scan (${kind}) ${end} ${Date.now() - started} ms, ${uploaded - started} ms of it receiving the photo`);
+  });
+  return gemini.withDeadline(105000, () => scanAuto(req, res));
+});
 async function scanAuto(req, res) {
   const buffer = await receiveImage(req, res);
   if (!buffer) return;
+  res.locals.uploaded = Date.now();
   if (!gemini.isAvailable()) return res.status(503).json({ error: 'Automatic scanning is not set up on this server' });
 
   const hint = SCAN_KINDS.includes(req.body?.hint) ? req.body.hint : null;
@@ -1068,7 +1080,8 @@ async function scanAuto(req, res) {
       return res.status(502).json({ error: 'Could not look at that photo right now. Try again.' });
     }
   }
-  const { ok, mealItems, label, prescription, dietMeals, lab, model, ...about } = guess;
+  const { ok, mealItems, label, dietMeals, model, ...about } = guess;
+  res.locals.kind = about.kind;
   const sure = about.kind !== 'other' && about.confidence >= 0.6 && !(about.alternative && about.alternativeConfidence >= 0.35);
   if (!sure) return res.json({ ...about, result: null });
 
@@ -1087,13 +1100,7 @@ async function scanAuto(req, res) {
       }
       case 'prescription':
       case 'medicine': {
-        // Already read in the scan call when that reading found medicines;
-        // otherwise the dedicated readers run as before.
-        const readers = [['vision', vision], ['gemini', gemini]];
-        if (prescription?.ok && prescription.data.isPrescription && prescription.data.medicines.length) {
-          readers.unshift(['gemini', { isAvailable: () => true, read: async () => prescription }]);
-        }
-        for (const [name, reader] of readers) {
+        for (const [name, reader] of [['vision', vision], ['gemini', gemini]]) {
           if (!reader.isAvailable()) continue;
           const r = await reader.read(buffer);
           if (r.ok && r.data.isPrescription && r.data.medicines.length) {
@@ -1124,7 +1131,7 @@ async function scanAuto(req, res) {
         return reply({ text: '', meals, meta: { reader: 'gemini', model: r.model } });
       }
       case 'lab_report': {
-        const r = lab ? { ok: true, data: lab, model } : await gemini.readLab(buffer);
+        const r = await gemini.readLab(buffer);
         return reply(r.ok ? { ...r.data, meta: { reader: 'gemini', model: r.model } } : null);
       }
     }
