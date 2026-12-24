@@ -161,7 +161,7 @@ This is an estimate and the person will correct it, so be honest about
 uncertainty rather than precise:
 - List each distinct food you can see, with your best estimate of the portion
   in grams. Portion size is the hard part, so reason from scale: plate and bowl
-  sizes (a dinner plate is ~26 cm, a katori ~150 ml), cutlery, hands, cups, and
+  sizes (a dinner plate is ~26 cm, a small cup ~150 ml), cutlery, hands, cups, and
   the number of pieces (count rotis, momos, slices, eggs). Say what you assumed.
 - For a packet, bottle or can, use the pack size printed on it if visible.
 - Recognise South Asian dishes by name (dal bhat, momo, chowmein, sel roti,
