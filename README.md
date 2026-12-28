@@ -73,6 +73,12 @@ downscaling cancels it.
 | `GOOGLE_OAUTH_CLIENT_IDS` | no | Comma-separated Google OAuth client IDs (iOS, Android, web) that Google sign-in tokens may be issued to. Without it, Google sign-in is off. |
 | `GEMINI_MODEL` | no | Comma-separated models to try in order. Defaults to `gemini-flash-latest,gemini-3.5-flash-lite`. Prescriptions, medicine packs and lab reports also try `gemini-helium` after the first. |
 | `GEMINI_THINKING` | no | `low`, `medium` or `high` (default) for calls without a level of their own. Food, labels and the Scan tab's first look always use `low`; prescriptions, medicine packs and lab reports always use `high`. |
+| `GEMINI_QUICK_SHARE` | no | How many of the first model's requests in a day food, labels, voice and questions may take before they start with the next model instead (default `12` of the free tier's 20). The rest are kept for prescriptions, medicine packs and lab reports. Set it high on a paid key. |
+| `PHOTOS_PER_PERSON` / `PHOTOS_PER_DAY` | no | Photos one account may have read in a day, and all accounts together. Default `10` and `50`. |
+| `VOICE_PER_PERSON` / `VOICE_PER_DAY` | no | The same for voice commands. Default `30` and `150`. |
+| `QUESTIONS_PER_PERSON` / `QUESTIONS_PER_DAY` | no | The same for questions to the assistant. Default `20` and `100`. |
+| `DATA_MB_PER_DAY` | no | Megabytes the server may send on to Google in a day (photos, mostly). Default `140`, which keeps a month under the 5 GB of outgoing data on Render's free plan. |
+| `VISION_PER_DAY` / `PLACES_PER_DAY` | no | Google Vision pages and Google place searches in a day, for everyone. Default `30` each, to stay inside what Google gives free each month. |
 | `GOOGLE_VISION_API_KEY` | no | Enables reader 2. Restrict the key to the Cloud Vision API. |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | no | Alternative to the above: the whole service-account key file as one value. Needed when an org policy blocks API key creation. |
 | `OCR_MULTI_PASS` | no | `1` runs a second Tesseract segmentation pass: ~1 more token found, roughly double the time. |
@@ -81,6 +87,20 @@ downscaling cancels it.
 
 Set secrets in the host's environment settings. `.env` is gitignored and must
 stay that way.
+
+### Daily limits
+
+The free services are shared by everyone who uses the app, so each account
+and the whole group have a daily count (table above). The defaults are sized
+for five people. A day is Google's day: counts start again at midnight Pacific
+time, which is 1:45 PM in Nepal in winter and 12:45 PM in summer. A photo that
+needs two requests (sorted first, then read) counts once.
+
+Over a limit the server answers 429 with
+`{ error, limit: { kind, scope, max, resetsAt } }`. `scope` is `you`,
+`everyone`, or `google` when Google itself has no requests left for now.
+`GET /health` shows the day's totals under `limits`. Counts are kept in the
+`usage_counts` table, so a restart does not reset them.
 
 ## Deployment
 

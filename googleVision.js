@@ -29,6 +29,7 @@
 
 const sharp = require('sharp');
 const { JWT } = require('google-auth-library');
+const limits = require('./limits');
 
 const ENDPOINT = 'https://vision.googleapis.com/v1/images:annotate';
 const SCOPE = 'https://www.googleapis.com/auth/cloud-vision';
@@ -135,25 +136,30 @@ async function recognize(input) {
     return { ok: false, reason: `image preparation failed: ${err.message}` };
   }
 
+  // Free for 1,000 pages a month and charged after that, so only so many a day.
+  if (!limits.spend('vision')) return { ok: false, reason: 'the day\'s Google Vision pages are used up' };
+
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
 
   try {
+    const body = JSON.stringify({
+      requests: [
+        {
+          image: { content: jpeg.toString('base64') },
+          // DOCUMENT_TEXT_DETECTION, not TEXT_DETECTION: the document
+          // variant is the one tuned for dense text and handwriting.
+          features: [{ type: 'DOCUMENT_TEXT_DETECTION' }],
+          imageContext: { languageHints: ['en'] },
+        },
+      ],
+    });
+    limits.sent(Buffer.byteLength(body));
     const response = await fetch(auth.url, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', ...auth.headers },
       signal: controller.signal,
-      body: JSON.stringify({
-        requests: [
-          {
-            image: { content: jpeg.toString('base64') },
-            // DOCUMENT_TEXT_DETECTION, not TEXT_DETECTION: the document
-            // variant is the one tuned for dense text and handwriting.
-            features: [{ type: 'DOCUMENT_TEXT_DETECTION' }],
-            imageContext: { languageHints: ['en'] },
-          },
-        ],
-      }),
+      body,
     });
 
     if (!response.ok) {

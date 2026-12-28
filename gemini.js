@@ -18,6 +18,7 @@
 
 const sharp = require('sharp');
 const { AsyncLocalStorage } = require('async_hooks');
+const limits = require('./limits');
 // Shared by every model call made for one request: one time limit, and which
 // models already ran out of time on it, so none is waited for twice.
 const requestDeadline = new AsyncLocalStorage();
@@ -52,7 +53,84 @@ const BACKUP_MS = 25000;
 // counts each model separately, 20 requests a day, and sorting the photo has
 // already used one of the first model's.
 const QUICK = { thinking: 'low' };
-const CAREFUL = { thinking: 'high', timeoutMs: 60000, models: [...new Set([MODELS[0], 'gemini-helium', ...MODELS])] };
+const CAREFUL = { thinking: 'high', careful: true, timeoutMs: 60000, models: [...new Set([MODELS[0], 'gemini-helium', ...MODELS])] };
+
+// The first model answers 20 requests a day on the free tier, and a refused
+// one counts too. Food, labels, voice and questions may put it first only for
+// this many of them, so the rest are still there for a medicine or a lab
+// report later in the day. After that it is their backup, not their first choice.
+const QUICK_SHARE = (() => {
+  const n = Number(process.env.GEMINI_QUICK_SHARE);
+  return process.env.GEMINI_QUICK_SHARE && Number.isFinite(n) && n >= 0 ? n : 12;
+})();
+
+// What each model said last. One that is full or busy is left alone for a
+// while: every attempt uploads the photo again and counts against the day.
+const REST_MS = 2 * 60 * 1000;
+const LONGEST_REST_MS = 30 * 60 * 1000;
+const resting = new Map(); // model -> { until, tries, full }
+const asked = { day: '', n: new Map() }; // requests per model on Google's day
+
+function countAsk(model) {
+  const day = limits.today();
+  if (asked.day !== day) {
+    asked.day = day;
+    asked.n.clear();
+  }
+  asked.n.set(model, (asked.n.get(model) || 0) + 1);
+}
+const askedToday = model => (asked.day === limits.today() ? asked.n.get(model) || 0 : 0);
+
+/**
+ * The models to ask, in order. `careful` reads keep the first model first.
+ * `insist` still asks a model that was busy a moment ago (never one that is full).
+ */
+function inOrder(all, { careful, insist } = {}) {
+  const now = Date.now();
+  const list = all.filter(m => {
+    const rest = resting.get(m);
+    return !rest || rest.until <= now || (insist && !rest.full);
+  });
+  const first = list[0] === MODELS[0];
+  return !careful && first && list.length > 1 && askedToday(MODELS[0]) >= QUICK_SHARE ? [...list.slice(1), list[0]] : list;
+}
+
+/**
+ * Which limit a 429 is about, and how long Google says to wait. Its reply
+ * names the limit (a quotaId with PerDay or PerMinute in it) only sometimes,
+ * so not knowing has to be fine too.
+ */
+function quotaOf(payload) {
+  const text = JSON.stringify(payload?.error ?? '').slice(0, 6000);
+  const wait = /"retryDelay":\s*"(\d+(?:\.\d+)?)s"/.exec(text) || /retry in (\d+(?:\.\d+)?)\s*s/i.exec(text);
+  return { daily: /PerDay|per day|daily quota/i.test(text), waitMs: wait ? Math.ceil(Number(wait[1]) * 1000) : 0 };
+}
+
+/** Remember how a model's turn ended. */
+function learn(model, result) {
+  if (result.ok) {
+    resting.delete(model);
+    return;
+  }
+  const tries = (resting.get(model)?.tries || 0) + 1;
+  const longer = 2 ** Math.min(tries - 1, 10);
+  if (result.status === 429) {
+    const reset = limits.nextReset();
+    const wait = Math.max(result.quota?.waitMs || 0, 60000) * longer;
+    // Refused over and over for half an hour is the day's limit, whatever the reply said.
+    const daily = result.quota?.daily || tries > 5;
+    resting.set(model, { until: daily ? reset : Math.min(Date.now() + wait, reset), tries, full: true });
+  } else if ([500, 503, 504].includes(result.status)) {
+    resting.set(model, { until: Date.now() + Math.min(REST_MS * longer, LONGEST_REST_MS), tries, full: false });
+  }
+}
+
+/** When every one of these models has said it is full: the time the first of them is back. */
+function usedUp(all) {
+  const now = Date.now();
+  const waits = all.map(m => resting.get(m)).map(rest => (rest && rest.full && rest.until > now ? rest.until : 0));
+  return waits.length && waits.every(Boolean) ? { resetsAt: Math.min(...waits) } : null;
+}
 
 const PRESCRIPTION_PROMPT = `You read prescriptions and return the medicines on them.
 
@@ -389,27 +467,30 @@ async function callModelOnce(model, jpeg, prompt, { json, schema, thinking, time
       `photo ${Math.round(jpeg.length / 1024)} KB, ${used.thoughtsTokenCount || 0} tokens thinking, ${used.candidatesTokenCount || 0} answering`);
   };
   try {
+    const body = JSON.stringify({
+      contents: [{
+        parts: [
+          { inline_data: { mime_type: 'image/jpeg', data: jpeg.toString('base64') } },
+          { text: prompt },
+        ],
+      }],
+      generationConfig: {
+        // Reading, not writing: no creativity wanted.
+        temperature: 0,
+        ...(json ? { responseMimeType: 'application/json' } : {}),
+        ...(json && schema ? { responseJsonSchema: schema } : {}),
+        ...(level ? { thinkingConfig: { thinkingLevel: level } } : {}),
+      },
+    });
+    countAsk(model);
+    limits.sent(Buffer.byteLength(body));
     const response = await fetch(endpoint(model), {
       method: 'POST',
       signal: controller.signal,
       // The key travels in a header, never in the URL, so it cannot end up in
       // request logs.
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-      body: JSON.stringify({
-        contents: [{
-          parts: [
-            { inline_data: { mime_type: 'image/jpeg', data: jpeg.toString('base64') } },
-            { text: prompt },
-          ],
-        }],
-        generationConfig: {
-          // Reading, not writing: no creativity wanted.
-          temperature: 0,
-          ...(json ? { responseMimeType: 'application/json' } : {}),
-          ...(json && schema ? { responseJsonSchema: schema } : {}),
-          ...(level ? { thinkingConfig: { thinkingLevel: level } } : {}),
-        },
-      }),
+      body,
     });
 
     const payload = await response.json().catch(() => null);
@@ -422,6 +503,7 @@ async function callModelOnce(model, jpeg, prompt, { json, schema, thinking, time
         ok: false,
         status: response.status,
         reason: `${model} ${response.status}: ${String(message).slice(0, 200)}`,
+        ...(response.status === 429 ? { quota: quotaOf(payload) } : {}),
       };
     }
 
@@ -464,37 +546,43 @@ async function generate(input, prompt, json, opts = {}) {
   const left = () => end - Date.now();
   const reasons = [];
   const all = opts.models || MODELS;
-  const models = all.filter(m => !shared?.hung.has(m));
+  const models = inOrder(all, opts).filter(m => !shared?.hung.has(m));
   for (const model of models) {
     if (left() < 5000) { reasons.push(`${model} skipped: out of time`); break; }
     const last = model === models[models.length - 1];
-    // Not enough time left for this one and the backup: go to the backup.
-    if (!last && model !== all[0] && left() < 2 * BACKUP_MS) continue;
+    // Not enough time left for the one in the middle and the backup: go to the backup.
+    const middle = model !== all[0] && model !== all[all.length - 1];
+    if (!last && middle && left() < 2 * BACKUP_MS) continue;
+    // It was full or busy last time: one attempt is enough to find out.
+    const probing = resting.has(model);
     const ask = () => callModel(model, jpeg, prompt, {
       json,
       schema: opts.schema,
       thinking: opts.thinking,
       timeoutMs: Math.min(opts.timeoutMs || TIMEOUT_MS, last ? left() : Math.max(left() / 2, left() - BACKUP_MS)),
     });
-    const asked = Date.now();
+    const began = Date.now();
     let result = await ask();
     // "Overloaded" usually clears within a second or two, so it earns one more
     // try on the same model, when there is time for it. One that took long to
     // say so is not worth that wait again while there are others to ask.
-    const slow = Date.now() - asked > 10000;
-    if (!result.ok && [500, 503, 504].includes(result.status) && left() > 20000 && (last || !slow)) {
+    const slow = Date.now() - began > 10000;
+    if (!result.ok && [500, 503, 504].includes(result.status) && !probing && left() > 20000 && (last || !slow)) {
       reasons.push(result.reason);
       await new Promise(resolve => setTimeout(resolve, RETRY_WAIT_MS));
       result = await ask();
     }
     // Whatever went wrong, the next model still gets its turn: one can refuse
     // a request, or garble its answer, that another handles.
+    learn(model, result);
     if (result.ok && json && !isJson(result.text)) result = { ok: false, reason: `${model} sent unusable JSON` };
     if (result.ok) return result;
     if (result.status === 408) shared?.hung.add(model);
     reasons.push(result.reason);
   }
-  return { ok: false, reason: `Gemini: ${reasons.join('; ') || 'every model already timed out'}` };
+  const none = all.some(m => shared?.hung.has(m)) ? 'every model already timed out' : 'every model is full or busy for now';
+  const limit = usedUp(all);
+  return { ok: false, reason: `Gemini: ${reasons.join('; ') || none}`, ...(limit ? { limit } : {}) };
 }
 
 /**
@@ -505,47 +593,58 @@ async function generate(input, prompt, json, opts = {}) {
 async function converse(system, turns, opts = {}) {
   if (!isAvailable()) return { ok: false, reason: 'GEMINI_API_KEY not configured' };
   const reasons = [];
-  for (const model of MODELS) {
+  const body = JSON.stringify({
+    system_instruction: { parts: [{ text: system }] },
+    contents: turns.map(t => ({ role: t.role === 'assistant' ? 'model' : 'user', parts: t.parts || [{ text: t.text }] })),
+    generationConfig: {
+      temperature: opts.temperature ?? 0.2,
+      maxOutputTokens: opts.maxTokens ?? 500,
+      ...(opts.json ? { responseMimeType: 'application/json' } : {}),
+    },
+  });
+  for (const model of inOrder(MODELS)) {
+    const probing = resting.has(model);
+    let ended = { ok: false };
     for (let attempt = 0; attempt < 2; attempt++) {
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), TIMEOUT_MS);
       let status = 0;
       try {
+        countAsk(model);
+        limits.sent(Buffer.byteLength(body));
         const response = await fetch(endpoint(model), {
           method: 'POST',
           signal: controller.signal,
           headers: { 'Content-Type': 'application/json', 'x-goog-api-key': process.env.GEMINI_API_KEY },
-          body: JSON.stringify({
-            system_instruction: { parts: [{ text: system }] },
-            contents: turns.map(t => ({ role: t.role === 'assistant' ? 'model' : 'user', parts: t.parts || [{ text: t.text }] })),
-            generationConfig: {
-              temperature: opts.temperature ?? 0.2,
-              maxOutputTokens: opts.maxTokens ?? 500,
-              ...(opts.json ? { responseMimeType: 'application/json' } : {}),
-            },
-          }),
+          body,
         });
         status = response.status;
         const payload = await response.json().catch(() => null);
         if (response.ok) {
           const candidate = payload?.candidates?.[0];
           const text = (candidate?.content?.parts || []).map(p => p.text || '').join('').trim();
+          learn(model, { ok: true });
           if (text) return { ok: true, text, model };
           reasons.push(`${model} returned no text (${candidate?.finishReason || payload?.promptFeedback?.blockReason || 'empty'})`);
+          ended = null;
           break;
         }
+        ended = { ok: false, status, ...(status === 429 ? { quota: quotaOf(payload) } : {}) };
         reasons.push(`${model} ${status}: ${String(payload?.error?.message || response.statusText).slice(0, 160)}`);
       } catch (err) {
         reasons.push(err.name === 'AbortError' ? `${model} timed out` : `${model} request failed: ${err.message}`);
       } finally {
         clearTimeout(timer);
       }
-      // Only "overloaded" is worth a second try on the same model.
-      if (status !== 503) break;
+      // Only "overloaded" is worth a second try on the same model, and not
+      // when it was already busy the last time.
+      if (status !== 503 || probing) break;
       await new Promise(resolve => setTimeout(resolve, RETRY_WAIT_MS));
     }
+    if (ended) learn(model, ended);
   }
-  return { ok: false, reason: `Gemini: ${reasons.join('; ')}` };
+  const limit = usedUp(MODELS);
+  return { ok: false, reason: `Gemini: ${reasons.join('; ') || 'every model is full or busy for now'}`, ...(limit ? { limit } : {}) };
 }
 
 const str = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
@@ -647,7 +746,8 @@ async function recheck(input, data, usedModel) {
   // (strongest) model. A weak reading by the strongest model stays as it is.
   const stronger = usedModel !== MODELS[0] ? [MODELS[0]] : [];
   if (!weakPrescription(data) || !stronger.length) return null;
-  const again = await generate(input, PRESCRIPTION_PROMPT, true, { ...CAREFUL, schema: PRESCRIPTION_SCHEMA, models: stronger });
+  // Worth one more try even if that model was busy a minute ago.
+  const again = await generate(input, PRESCRIPTION_PROMPT, true, { ...CAREFUL, schema: PRESCRIPTION_SCHEMA, models: stronger, insist: true });
   if (!again.ok) return null;
   try {
     const d2 = parsePrescription(again.text);
