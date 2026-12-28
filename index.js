@@ -99,6 +99,25 @@ function dataUnavailable(res) {
 }
 async function ensureSchema() {
   schemaErrors.length = 0;
+  // How many photos, voice commands and questions each account has used on a
+  // day, so the daily limits survive a restart. Counts only, nothing of what
+  // was sent.
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS usage_counts (
+        day DATE NOT NULL,
+        who VARCHAR(255) NOT NULL,
+        kind VARCHAR(16) NOT NULL,
+        used BIGINT NOT NULL DEFAULT 0,
+        PRIMARY KEY (day, who, kind)
+      )`);
+    await limits.attach(pool);
+  } catch (err) {
+    console.warn('Usage counts will not survive a restart:', err.message); schemaErrors.push(`Usage counts: ${err.code || '?'} ${String(err.sqlMessage || '').slice(0, 120)}`);
+    // Do not leave everyone on a fresh allowance until the next full retry.
+    setTimeout(() => limits.attach(pool).catch(() => {}), 2000).unref();
+  }
+
   try {
     const [cols] = await pool.query('SHOW COLUMNS FROM medicines');
     const have = new Set(cols.map(c => c.Field));
@@ -183,23 +202,6 @@ async function ensureSchema() {
     schema.backups = true;
   } catch (err) {
     console.warn('Device backups unavailable:', err.message); schemaErrors.push(`Device backups: ${err.code || '?'} ${String(err.sqlMessage || '').slice(0, 120)}`);
-  }
-
-  // How many photos, voice commands and questions each account has used on a
-  // day, so the daily limits survive a restart. Counts only, nothing of what
-  // was sent.
-  try {
-    await pool.query(`
-      CREATE TABLE IF NOT EXISTS usage_counts (
-        day DATE NOT NULL,
-        who VARCHAR(255) NOT NULL,
-        kind VARCHAR(16) NOT NULL,
-        used BIGINT NOT NULL DEFAULT 0,
-        PRIMARY KEY (day, who, kind)
-      )`);
-    await limits.attach(pool);
-  } catch (err) {
-    console.warn('Usage counts will not survive a restart:', err.message); schemaErrors.push(`Usage counts: ${err.code || '?'} ${String(err.sqlMessage || '').slice(0, 120)}`);
   }
 
   try {
@@ -407,6 +409,12 @@ app.get('/health', (_req, res) => {
   });
 });
 
+// Who may create an account: ALLOWED_EMAILS, comma-separated. Unset means anyone.
+function mayJoin(email) {
+  const list = String(process.env.ALLOWED_EMAILS || '').split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+  return !list.length || list.includes(email);
+}
+
 // User registration endpoint
 app.post('/register', registerLimiter, async (req, res) => {
   const { password, name } = req.body;
@@ -419,6 +427,7 @@ app.post('/register', registerLimiter, async (req, res) => {
   if (String(password).length < 6) {
     return res.status(400).json({ error: 'Password must be at least 6 characters' });
   }
+  if (!mayJoin(email)) return res.status(403).json({ error: 'This app is not taking new accounts right now.' });
 
   try {
     const [rows] = await pool.execute('SELECT 1 FROM users WHERE LOWER(email) = ?', [email]);
@@ -571,7 +580,8 @@ async function readText(buffer) {
 
 // The family reads the clock in Nepal. Newer versions of the app work the
 // time out themselves, in the phone's own time, from `resetsAt`.
-const localTime = ms => new Date(ms).toLocaleTimeString('en-US', { timeZone: 'Asia/Kathmandu', hour: 'numeric', minute: '2-digit' });
+const nepalDay = ms => new Date(ms).toLocaleDateString('en-CA', { timeZone: 'Asia/Kathmandu' });
+const localTime = ms => new Date(ms).toLocaleTimeString('en-US', { timeZone: 'Asia/Kathmandu', hour: 'numeric', minute: '2-digit' }) + (nepalDay(ms) !== nepalDay(Date.now()) ? ' tomorrow' : '');
 
 /** Say plainly that a day's count is used up, and when it starts again. */
 function sendLimit(res, { kind, scope, max, resetsAt }) {
@@ -587,12 +597,23 @@ function sendLimit(res, { kind, scope, max, resetsAt }) {
 }
 
 /** Count this request against the day. Sends the reply itself and returns false when a limit is reached. */
-function withinLimit(req, res, kind) {
+async function withinLimit(req, res, kind) {
+  // Just after a restart: wait for the saved counts rather than start everyone from 0.
+  await limits.ready(5000);
   // One photo can be uploaded twice (sorted, then read); the app names it so it counts once.
   const name = kind === 'photo' ? String(req.get('x-photo-id') || '') : '';
-  const taken = limits.take(kind, String(req.user.email).toLowerCase(), /^[\w-]{8,64}$/.test(name) ? name : null);
+  const who = String(req.user.email).toLowerCase(), id = /^[\w-]{8,64}$/.test(name) ? name : null;
+  const taken = limits.take(kind, who, id);
   if (!taken.ok) sendLimit(res, taken);
+  else if (taken.counted) req.counted = { kind, who, id };
   return taken.ok;
+}
+
+/** The reader asked no model (all resting): this request cost Google nothing, so it is not counted. */
+function notCounted(req, result) {
+  if (!result.untried || !req.counted) return;
+  limits.giveBack(req.counted.kind, req.counted.who, req.counted.id);
+  req.counted = null;
 }
 
 /** Google itself has no requests left for now: the same plain reply. */
@@ -623,7 +644,7 @@ app.post('/upload', authenticateToken, (req, res) => {
     } catch {
       return res.status(400).json({ error: 'Uploaded file is not a readable image' });
     }
-    if (!withinLimit(req, res, 'photo')) return;
+    if (!(await withinLimit(req, res, 'photo'))) return;
 
     // Preferred path: a vision model reads the image directly. It handles
     // handwriting, which Tesseract cannot do at all, and returns structured
@@ -635,6 +656,7 @@ app.post('/upload', authenticateToken, (req, res) => {
       if (!reader.isAvailable()) continue;
       const result = await reader.read(req.file.buffer);
       usedUp = result.limit || null;
+      if (name === 'gemini' && req.body && req.body.kind === 'medicine') notCounted(req, result);
 
       if (result.ok && result.data.isPrescription) {
         return res.json({
@@ -1015,7 +1037,7 @@ function receiveImage(req, res) {
         res.status(400).json({ error: 'Uploaded file is not a readable image' });
         return resolve(null);
       }
-      if (!withinLimit(req, res, 'photo')) return resolve(null);
+      if (!(await withinLimit(req, res, 'photo'))) return resolve(null);
       resolve(req.file.buffer);
     });
   });
@@ -1091,6 +1113,7 @@ app.post('/scan/classify', authenticateToken, async (req, res) => {
   const result = await gemini.classify(buffer);
   if (!result.ok) {
     console.warn('Classify failed:', result.reason);
+    notCounted(req, result);
     return res.status(502).json({ error: 'Could not look at that photo right now. Try again.' });
   }
   const { ok, ...rest } = result;
@@ -1131,7 +1154,10 @@ async function scanAuto(req, res) {
     guess = await gemini.scan(buffer);
     if (!guess.ok) {
       console.warn('Scan failed:', guess.reason);
-      if (guess.limit) return sendUsedUp(res, 'photo', guess.limit);
+      notCounted(req, guess);
+      // Even with the sorting models full, the app asks what the photo is: a
+      // medicine or a report has readers of its own, and each route says
+      // "used up" itself when that is true.
       return res.status(502).json({ error: 'Could not look at that photo right now. Try again.' });
     }
   }
@@ -1205,6 +1231,7 @@ app.post('/food/scan-meal', authenticateToken, async (req, res) => {
   const result = await gemini.readMeal(buffer);
   if (!result.ok) {
     console.warn('Meal estimate failed:', result.reason);
+    notCounted(req, result);
     if (result.limit) return sendUsedUp(res, 'photo', result.limit);
     return res.status(502).json({ error: 'Could not estimate that photo right now. Try again, or type it in.' });
   }
@@ -2122,6 +2149,7 @@ app.post('/lab-reports/scan', authenticateToken, async (req, res) => {
   const result = await gemini.readLab(buffer);
   if (!result.ok) {
     console.warn('Lab read failed:', result.reason);
+    notCounted(req, result);
     if (result.limit) return sendUsedUp(res, 'photo', result.limit);
     return res.status(502).json({ error: 'Could not read that report right now. Try again shortly.' });
   }
@@ -2220,7 +2248,7 @@ app.post('/assistant', authenticateToken, async (req, res) => {
   if (!chatAllowed(req.user.email)) {
     return res.status(429).json({ error: 'That is a lot of questions. Try again in a little while.' });
   }
-  if (!withinLimit(req, res, 'question')) return;
+  if (!(await withinLimit(req, res, 'question'))) return;
 
   // The snapshot is built by the app from the signed-in user's own data, so
   // nothing here can reach another person's records. It is size-capped and
@@ -2246,6 +2274,7 @@ app.post('/assistant', authenticateToken, async (req, res) => {
   const result = await gemini.converse(system, [...history, { role: 'user', text: message }]);
   if (!result.ok) {
     console.warn('Assistant failed:', result.reason);
+    notCounted(req, result);
     if (result.limit) return sendUsedUp(res, 'question', result.limit);
     return res.status(502).json({ error: 'The assistant is not answering right now. Try again in a moment.' });
   }
@@ -2264,6 +2293,9 @@ app.get('/device-backup', authenticateToken, async (req, res) => {
       [req.user.email]
     );
     if (!rows.length) return res.json({ backup: null });
+    if (!limits.download(String(req.user.email).toLowerCase(), Buffer.byteLength(rows[0].data))) {
+      return res.status(429).json({ error: 'Too many backup downloads today. Try again tomorrow.' });
+    }
     res.json({ backup: JSON.parse(rows[0].data), updatedAt: rows[0].updated_at });
   } catch (err) {
     console.error(err);
@@ -2326,7 +2358,7 @@ app.post('/voice-command', authenticateToken, async (req, res) => {
   } else if (++hit.count > 80) {
     return res.status(429).json({ error: 'That is a lot of voice commands. Try again in a little while.' });
   }
-  if (!withinLimit(req, res, 'voice')) return;
+  if (!(await withinLimit(req, res, 'voice'))) return;
 
   const list = (v, n) => (Array.isArray(v) ? v.filter(x => typeof x === 'string').map(x => x.slice(0, 80)).slice(0, n) : []);
   const result = await gemini.readVoice(audio ? { audio } : { transcript }, {
@@ -2337,6 +2369,7 @@ app.post('/voice-command', authenticateToken, async (req, res) => {
   });
   if (!result.ok) {
     console.warn('Voice command failed:', result.reason);
+    notCounted(req, result);
     if (result.limit) return sendUsedUp(res, 'voice', result.limit);
     return res.status(502).json({ error: 'Could not understand that right now. Try again in a moment.' });
   }
@@ -2603,6 +2636,7 @@ app.post('/auth/google', loginLimiter, async (req, res) => {
   try {
     const [rows] = await pool.execute('SELECT email, name FROM users WHERE LOWER(email) = ?', [email]);
     let user = rows[0];
+    if (!user && !mayJoin(email)) return res.status(403).json({ error: 'This app is not taking new accounts right now.' });
     if (!user) {
       // No password: a random one nobody knows, so the account can only be
       // reached through Google (or a password reset, if one is added later).
@@ -2637,6 +2671,12 @@ app.delete('/account', authenticateToken, async (req, res) => {
     }
     try {
       await conn.execute('DELETE FROM care_links WHERE requester_email = ? OR member_email = ?', [normEmail(email), normEmail(email)]);
+    } catch (err) {
+      if (err.code !== 'ER_NO_SUCH_TABLE') throw err;
+    }
+    try {
+      // The daily counts are kept under the address in small letters.
+      await conn.execute('DELETE FROM usage_counts WHERE who = ?', [String(email).toLowerCase()]);
     } catch (err) {
       if (err.code !== 'ER_NO_SUCH_TABLE') throw err;
     }

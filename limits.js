@@ -59,7 +59,7 @@ const SHARED = {
 // everything else the server sends.
 const DATA_BYTES = setting('DATA_MB_PER_DAY', 140) * 1024 * 1024;
 // Sorting a photo and then reading it are two uploads of one photo.
-const UPLOADS_PER_PHOTO = 4;
+const UPLOADS_PER_PHOTO = 3;
 const EVERYONE = '*';
 
 let day = today();
@@ -67,6 +67,12 @@ const used = new Map(); // "kind|who" -> count today
 const seen = new Map(); // "who|photo id" -> uploads of that photo so far
 let db = null;
 let warned = 0;
+let loaded;
+const whenLoaded = new Promise(resolve => { loaded = resolve; });
+const started = Date.now();
+/** Resolves once today's saved counts have been read. Gives up `ms` after the server started, so a database that stays down never slows a request later on. */
+const ready = ms => Promise.race([whenLoaded, new Promise(resolve => setTimeout(resolve, Math.max(0, started + ms - Date.now())).unref())]);
+let failing = false;
 
 function roll() {
   const now = today();
@@ -78,12 +84,15 @@ function roll() {
 
 const count = (kind, who) => used.get(`${kind}|${who}`) || 0;
 
-function save(kind, who, n) {
+function save(kind, who, lower) {
   if (!db) return;
+  // The whole count each time: a write that was lost is made good by the next one.
+  // Only a give-back may lower what is saved.
   db.execute(
-    'INSERT INTO usage_counts (day, who, kind, used) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE used = used + VALUES(used)',
-    [day, who, kind, n]
-  ).catch(err => {
+    `INSERT INTO usage_counts (day, who, kind, used) VALUES (?, ?, ?, ?) ON DUPLICATE KEY UPDATE used = ${lower ? 'VALUES(used)' : 'GREATEST(used, VALUES(used))'}`,
+    [day, who, kind, count(kind, who)]
+  ).then(() => { failing = false; }).catch(err => {
+    failing = true;
     // Counting carries on in memory; only a restart would forget it.
     if (Date.now() - warned < 10 * 60 * 1000) return;
     warned = Date.now();
@@ -93,7 +102,7 @@ function save(kind, who, n) {
 
 function add(kind, who, n) {
   used.set(`${kind}|${who}`, count(kind, who) + n);
-  save(kind, who, n);
+  save(kind, who, n < 0);
 }
 
 /**
@@ -122,7 +131,16 @@ function take(kind, who, id) {
     if (seen.size > 5000) seen.clear();
     seen.set(photo, 1);
   }
-  return { ok: true };
+  return { ok: true, counted: true };
+}
+
+/** Undo one take(): the request was answered without Google being asked. */
+function giveBack(kind, who, id) {
+  roll();
+  if (count(kind, who) < 1 || count(kind, EVERYONE) < 1) return; // the day changed in between
+  add(kind, who, -1);
+  add(kind, EVERYONE, -1);
+  if (id) seen.delete(`${who}|${id}`);
 }
 
 /** Count one use of something only the whole group has a limit on. False when the day's are gone. */
@@ -130,6 +148,28 @@ function spend(kind) {
   roll();
   if (count(kind, EVERYONE) >= SHARED[kind]) return false;
   add(kind, EVERYONE, 1);
+  return true;
+}
+
+/** A count with no limit of its own here (requests a model has had today), saved and loaded like the rest. */
+function tally(kind, who) {
+  roll();
+  add(kind, who, 1);
+}
+function tallied(kind, who) {
+  roll();
+  return count(kind, who);
+}
+
+// A device backup can be 900 KB and the app downloads it before every save. Megabytes of
+// those replies one account, and all accounts, may be sent in a day.
+const BACKUP_BYTES = { each: setting('BACKUP_MB_PER_PERSON', 5) * 1024 * 1024, all: setting('BACKUP_MB_PER_DAY', 15) * 1024 * 1024 };
+/** Count a backup download. False when the day's amount is already sent. */
+function download(who, bytes) {
+  roll();
+  if (count('backup', who) >= BACKUP_BYTES.each || count('backup', EVERYONE) >= BACKUP_BYTES.all) return false;
+  add('backup', who, bytes);
+  add('backup', EVERYONE, bytes);
   return true;
 }
 
@@ -157,8 +197,9 @@ async function attach(pool) {
   // What was counted before the database was ready has not been saved yet.
   for (const [key, n] of sinceStart) {
     const cut = key.indexOf('|');
-    save(key.slice(0, cut), key.slice(cut + 1), n);
+    save(key.slice(0, cut), key.slice(cut + 1));
   }
+  loaded();
   pool.execute('DELETE FROM usage_counts WHERE day < ?', [today(Date.now() - 40 * 86400000)]).catch(() => {});
 }
 
@@ -172,8 +213,8 @@ function status() {
     voice: of('voice'),
     questions: of('question'),
     dataMB: { used: Math.round(count('bytes', EVERYONE) / 1048576), max: Math.round(DATA_BYTES / 1048576) },
-    saved: Boolean(db),
+    saved: Boolean(db) && !failing,
   };
 }
 
-module.exports = { take, spend, sent, attach, status, today, nextReset, LIMITS };
+module.exports = { take, giveBack, spend, sent, tally, tallied, download, attach, ready, status, today, nextReset, LIMITS };

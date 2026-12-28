@@ -69,28 +69,37 @@ const QUICK_SHARE = (() => {
 const REST_MS = 2 * 60 * 1000;
 const LONGEST_REST_MS = 30 * 60 * 1000;
 const resting = new Map(); // model -> { until, tries, full }
-const asked = { day: '', n: new Map() }; // requests per model on Google's day
-
+// Requests the first model has had on Google's day. Kept by limits.js, so a restart does not forget it.
 function countAsk(model) {
-  const day = limits.today();
-  if (asked.day !== day) {
-    asked.day = day;
-    asked.n.clear();
-  }
-  asked.n.set(model, (asked.n.get(model) || 0) + 1);
+  if (model === MODELS[0]) limits.tally('asked', model);
 }
-const askedToday = model => (asked.day === limits.today() ? asked.n.get(model) || 0 : 0);
+const askedToday = model => limits.tallied('asked', model);
 
 /**
- * The models to ask, in order. `careful` reads keep the first model first.
- * `insist` still asks a model that was busy a moment ago (never one that is full).
+ * The models to ask, in order. One that said it is full is not asked before
+ * its rest is over. One that was only busy is passed over while another can
+ * do the job, but nobody is left with no model to ask because of it:
+ * - a careful read asks the ready full-size models first, then the busy ones,
+ *   and only then settles for the small one;
+ * - anything else asks the busy model that is due back first when none is ready.
+ * A model asked during its rest gets a single attempt.
  */
-function inOrder(all, { careful, insist } = {}) {
+function inOrder(all, { careful } = {}) {
   const now = Date.now();
-  const list = all.filter(m => {
+  const state = m => {
     const rest = resting.get(m);
-    return !rest || rest.until <= now || (insist && !rest.full);
-  });
+    return !rest || rest.until <= now ? 'ready' : rest.full ? 'full' : 'busy';
+  };
+  const ready = all.filter(m => state(m) === 'ready');
+  let list = ready;
+  if (careful) {
+    const small = all.length > 1 ? all[all.length - 1] : null;
+    const big = all.filter(m => m !== small);
+    list = [...big.filter(m => state(m) === 'ready'), ...big.filter(m => state(m) === 'busy'), ...(small && state(small) !== 'full' ? [small] : [])];
+  } else if (!ready.length) {
+    const busy = all.filter(m => state(m) === 'busy');
+    if (busy.length) list = [busy.reduce((a, c) => (resting.get(c).until < resting.get(a).until ? c : a))];
+  }
   const first = list[0] === MODELS[0];
   return !careful && first && list.length > 1 && askedToday(MODELS[0]) >= QUICK_SHARE ? [...list.slice(1), list[0]] : list;
 }
@@ -112,15 +121,26 @@ function learn(model, result) {
     resting.delete(model);
     return;
   }
-  const tries = (resting.get(model)?.tries || 0) + 1;
+  const last = resting.get(model);
+  const full = result.status === 429;
+  if (!full && ![500, 503, 504].includes(result.status)) return;
+  // Asked during its rest, or several answers landing together: the same
+  // spell, not a longer streak.
+  if (last && last.full === full && last.until > Date.now()) return;
+  // A streak is of one kind: "busy" five times does not make the next "full" the sixth.
+  const tries = (last && last.full === full ? last.tries : 0) + 1;
   const longer = 2 ** Math.min(tries - 1, 10);
-  if (result.status === 429) {
+  if (full) {
     const reset = limits.nextReset();
     const wait = Math.max(result.quota?.waitMs || 0, 60000) * longer;
     // Refused over and over for half an hour is the day's limit, whatever the reply said.
     const daily = result.quota?.daily || tries > 5;
-    resting.set(model, { until: daily ? reset : Math.min(Date.now() + wait, reset), tries, full: true });
-  } else if ([500, 503, 504].includes(result.status)) {
+    // In the first hour of Google's day, "the day is used up" may only mean its count
+    // has not started again yet: look again soon, not in 24 hours.
+    const early = limits.today(Date.now() - 3600000) !== limits.today();
+    const until = daily && !early ? reset : Math.min(Date.now() + (daily ? 15 * 60000 : wait), reset);
+    resting.set(model, { until, tries, full: true });
+  } else {
     resting.set(model, { until: Date.now() + Math.min(REST_MS * longer, LONGEST_REST_MS), tries, full: false });
   }
 }
@@ -547,14 +567,17 @@ async function generate(input, prompt, json, opts = {}) {
   const reasons = [];
   const all = opts.models || MODELS;
   const models = inOrder(all, opts).filter(m => !shared?.hung.has(m));
+  let tried = 0;
   for (const model of models) {
     if (left() < 5000) { reasons.push(`${model} skipped: out of time`); break; }
     const last = model === models[models.length - 1];
-    // Not enough time left for the one in the middle and the backup: go to the backup.
-    const middle = model !== all[0] && model !== all[all.length - 1];
-    if (!last && middle && left() < 2 * BACKUP_MS) continue;
     // It was full or busy last time: one attempt is enough to find out.
     const probing = resting.has(model);
+    // Not enough time left for this one and the backup: go to the backup. That
+    // goes for the one in the middle, and for one asked during its rest after
+    // another has already been tried.
+    const middle = model !== all[0] && model !== all[all.length - 1];
+    if (!last && (middle || (probing && reasons.length)) && left() < 2 * BACKUP_MS) continue;
     const ask = () => callModel(model, jpeg, prompt, {
       json,
       schema: opts.schema,
@@ -562,6 +585,7 @@ async function generate(input, prompt, json, opts = {}) {
       timeoutMs: Math.min(opts.timeoutMs || TIMEOUT_MS, last ? left() : Math.max(left() / 2, left() - BACKUP_MS)),
     });
     const began = Date.now();
+    tried += 1;
     let result = await ask();
     // "Overloaded" usually clears within a second or two, so it earns one more
     // try on the same model, when there is time for it. One that took long to
@@ -582,7 +606,7 @@ async function generate(input, prompt, json, opts = {}) {
   }
   const none = all.some(m => shared?.hung.has(m)) ? 'every model already timed out' : 'every model is full or busy for now';
   const limit = usedUp(all);
-  return { ok: false, reason: `Gemini: ${reasons.join('; ') || none}`, ...(limit ? { limit } : {}) };
+  return { ok: false, reason: `Gemini: ${reasons.join('; ') || none}`, ...(limit ? { limit } : {}), ...(tried ? {} : { untried: true }) };
 }
 
 /**
@@ -602,6 +626,7 @@ async function converse(system, turns, opts = {}) {
       ...(opts.json ? { responseMimeType: 'application/json' } : {}),
     },
   });
+  let tried = 0;
   for (const model of inOrder(MODELS)) {
     const probing = resting.has(model);
     let ended = { ok: false };
@@ -612,6 +637,7 @@ async function converse(system, turns, opts = {}) {
       try {
         countAsk(model);
         limits.sent(Buffer.byteLength(body));
+        tried += 1;
         const response = await fetch(endpoint(model), {
           method: 'POST',
           signal: controller.signal,
@@ -644,7 +670,7 @@ async function converse(system, turns, opts = {}) {
     if (ended) learn(model, ended);
   }
   const limit = usedUp(MODELS);
-  return { ok: false, reason: `Gemini: ${reasons.join('; ') || 'every model is full or busy for now'}`, ...(limit ? { limit } : {}) };
+  return { ok: false, reason: `Gemini: ${reasons.join('; ') || 'every model is full or busy for now'}`, ...(limit ? { limit } : {}), ...(tried ? {} : { untried: true }) };
 }
 
 const str = v => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
@@ -746,8 +772,8 @@ async function recheck(input, data, usedModel) {
   // (strongest) model. A weak reading by the strongest model stays as it is.
   const stronger = usedModel !== MODELS[0] ? [MODELS[0]] : [];
   if (!weakPrescription(data) || !stronger.length) return null;
-  // Worth one more try even if that model was busy a minute ago.
-  const again = await generate(input, PRESCRIPTION_PROMPT, true, { ...CAREFUL, schema: PRESCRIPTION_SCHEMA, models: stronger, insist: true });
+  // Asked even if it was busy a minute ago, like any careful read with no other full-size model.
+  const again = await generate(input, PRESCRIPTION_PROMPT, true, { ...CAREFUL, schema: PRESCRIPTION_SCHEMA, models: stronger });
   if (!again.ok) return null;
   try {
     const d2 = parsePrescription(again.text);

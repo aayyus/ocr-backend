@@ -79,6 +79,8 @@ downscaling cancels it.
 | `QUESTIONS_PER_PERSON` / `QUESTIONS_PER_DAY` | no | The same for questions to the assistant. Default `20` and `100`. |
 | `DATA_MB_PER_DAY` | no | Megabytes the server may send on to Google in a day (photos, mostly). Default `140`, which keeps a month under the 5 GB of outgoing data on Render's free plan. |
 | `VISION_PER_DAY` / `PLACES_PER_DAY` | no | Google Vision pages and Google place searches in a day, for everyone. Default `30` each, to stay inside what Google gives free each month. |
+| `BACKUP_MB_PER_PERSON` / `BACKUP_MB_PER_DAY` | no | Megabytes of device-backup downloads in a day, for one account and for everyone. Default `5` and `15`. |
+| `ALLOWED_EMAILS` | no | Comma-separated addresses that may create an account. Unset means anyone. Accounts that already exist are not affected. |
 | `GOOGLE_VISION_API_KEY` | no | Enables reader 2. Restrict the key to the Cloud Vision API. |
 | `GOOGLE_SERVICE_ACCOUNT_JSON` | no | Alternative to the above: the whole service-account key file as one value. Needed when an org policy blocks API key creation. |
 | `OCR_MULTI_PASS` | no | `1` runs a second Tesseract segmentation pass: ~1 more token found, roughly double the time. |
@@ -94,7 +96,8 @@ The free services are shared by everyone who uses the app, so each account
 and the whole group have a daily count (table above). The defaults are sized
 for five people. A day is Google's day: counts start again at midnight Pacific
 time, which is 1:45 PM in Nepal in winter and 12:45 PM in summer. A photo that
-needs two requests (sorted first, then read) counts once.
+needs two requests (sorted first, then read) counts once, and a request that
+reached no model, because they were all resting, is not counted at all.
 
 Over a limit the server answers 429 with
 `{ error, limit: { kind, scope, max, resetsAt } }`. `scope` is `you`,
