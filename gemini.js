@@ -81,7 +81,7 @@ const askedToday = model => limits.tallied('asked', model);
  * do the job, but nobody is left with no model to ask because of it:
  * - a careful read asks the ready full-size models first, then the busy ones,
  *   and only then settles for the small one;
- * - anything else asks the busy model that is due back first when none is ready.
+ * - anything else asks the last busy model when none is ready.
  * A model asked during its rest gets a single attempt.
  */
 function inOrder(all, { careful } = {}) {
@@ -98,7 +98,8 @@ function inOrder(all, { careful } = {}) {
     list = [...big.filter(m => state(m) === 'ready'), ...big.filter(m => state(m) === 'busy'), ...(small && state(small) !== 'full' ? [small] : [])];
   } else if (!ready.length) {
     const busy = all.filter(m => state(m) === 'busy');
-    if (busy.length) list = [busy.reduce((a, c) => (resting.get(c).until < resting.get(a).until ? c : a))];
+    // The last one: the small model has by far the most requests in a day to spare.
+    if (busy.length) list = busy.slice(-1);
   }
   const first = list[0] === MODELS[0];
   return !careful && first && list.length > 1 && askedToday(MODELS[0]) >= QUICK_SHARE ? [...list.slice(1), list[0]] : list;
@@ -123,7 +124,8 @@ function learn(model, result) {
   }
   const last = resting.get(model);
   const full = result.status === 429;
-  if (!full && ![500, 503, 504].includes(result.status)) return;
+  // No answer in time counts as busy: the next photo should not wait a minute on it again.
+  if (!full && ![408, 500, 503, 504].includes(result.status)) return;
   // Asked during its rest, or several answers landing together: the same
   // spell, not a longer streak.
   if (last && last.full === full && last.until > Date.now()) return;
@@ -570,7 +572,9 @@ async function generate(input, prompt, json, opts = {}) {
   let tried = 0;
   for (const model of models) {
     if (left() < 5000) { reasons.push(`${model} skipped: out of time`); break; }
-    const last = model === models[models.length - 1];
+    // No time is kept back for a backup that is itself resting.
+    const backup = models[models.length - 1];
+    const last = model === backup || (resting.has(backup) && model === models[models.length - 2]);
     // It was full or busy last time: one attempt is enough to find out.
     const probing = resting.has(model);
     // Not enough time left for this one and the backup: go to the backup. That
