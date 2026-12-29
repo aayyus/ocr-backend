@@ -52,7 +52,10 @@ const BACKUP_MS = 25000;
 // They also get a second full-size model before Flash-Lite. The free tier
 // counts each model separately, 20 requests a day, and sorting the photo has
 // already used one of the first model's.
-const QUICK = { thinking: 'low' };
+// A quick look gives the first model only this long: it has been seen not
+// answering at all while the small one read the same meal in two seconds.
+const QUICK_WAIT_MS = 10000;
+const QUICK = { thinking: 'low', firstWaitMs: QUICK_WAIT_MS };
 const CAREFUL = { thinking: 'high', careful: true, timeoutMs: 60000, models: [...new Set([MODELS[0], 'gemini-helium', ...MODELS])] };
 
 // The first model answers 20 requests a day on the free tier, and a refused
@@ -582,11 +585,12 @@ async function generate(input, prompt, json, opts = {}) {
     // another has already been tried.
     const middle = model !== all[0] && model !== all[all.length - 1];
     if (!last && (middle || (probing && reasons.length)) && left() < 2 * BACKUP_MS) continue;
+    const brief = opts.firstWaitMs && model === MODELS[0] && !last;
     const ask = () => callModel(model, jpeg, prompt, {
       json,
       schema: opts.schema,
       thinking: opts.thinking,
-      timeoutMs: Math.min(opts.timeoutMs || TIMEOUT_MS, last ? left() : Math.max(left() / 2, left() - BACKUP_MS)),
+      timeoutMs: Math.min(brief ? opts.firstWaitMs : opts.timeoutMs || TIMEOUT_MS, last ? left() : Math.max(left() / 2, left() - BACKUP_MS)),
     });
     const began = Date.now();
     tried += 1;
@@ -605,7 +609,9 @@ async function generate(input, prompt, json, opts = {}) {
     learn(model, result);
     if (result.ok && json && !isJson(result.text)) result = { ok: false, reason: `${model} sent unusable JSON` };
     if (result.ok) return result;
-    if (result.status === 408) shared?.hung.add(model);
+    // Cut off after a brief wait it only rests, so a careful read of the same
+    // photo can still turn to it if the other full-size model fails.
+    if (result.status === 408 && !brief) shared?.hung.add(model);
     reasons.push(result.reason);
   }
   const none = all.some(m => shared?.hung.has(m)) ? 'every model already timed out' : 'every model is full or busy for now';
