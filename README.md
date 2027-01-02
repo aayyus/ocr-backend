@@ -74,7 +74,7 @@ downscaling cancels it.
 | `GEMINI_MODEL` | no | Comma-separated models to try in order. Defaults to `gemini-flash-latest,gemini-3.5-flash-lite`. Prescriptions, medicine packs and lab reports also try `gemini-helium` after the first. |
 | `GEMINI_THINKING` | no | `low`, `medium` or `high` (default) for calls without a level of their own. Food, labels and the Scan tab's first look always use `low`; prescriptions, medicine packs and lab reports always use `high`. |
 | `GEMINI_QUICK_SHARE` | no | How many of the first model's requests in a day food, labels, voice and questions may take before they start with the next model instead (default `12` of the free tier's 20). The rest are kept for prescriptions, medicine packs and lab reports. Set it high on a paid key. |
-| `PHOTOS_PER_PERSON` / `PHOTOS_PER_DAY` | no | Photos one account may have read in a day, and all accounts together. Default `10` and `50`. |
+| `PHOTOS_PER_PERSON` / `PHOTOS_PER_DAY` | no | Photos one account may have read in a day, and all accounts together. Default `20` and `50`. |
 | `VOICE_PER_PERSON` / `VOICE_PER_DAY` | no | The same for voice commands. Default `30` and `150`. |
 | `QUESTIONS_PER_PERSON` / `QUESTIONS_PER_DAY` | no | The same for questions to the assistant. Default `20` and `100`. |
 | `DATA_MB_PER_DAY` | no | Megabytes the server may send on to Google in a day (photos, mostly). Default `140`, which keeps a month under the 5 GB of outgoing data on Render's free plan. |

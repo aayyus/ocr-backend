@@ -44,7 +44,7 @@ function setting(name, fallback) {
 
 // each: one person in a day. all: everyone together. Sized for five people.
 const LIMITS = {
-  photo: { each: setting('PHOTOS_PER_PERSON', 10), all: setting('PHOTOS_PER_DAY', 50) },
+  photo: { each: setting('PHOTOS_PER_PERSON', 20), all: setting('PHOTOS_PER_DAY', 50) },
   voice: { each: setting('VOICE_PER_PERSON', 30), all: setting('VOICE_PER_DAY', 150) },
   question: { each: setting('QUESTIONS_PER_PERSON', 20), all: setting('QUESTIONS_PER_DAY', 100) },
 };
