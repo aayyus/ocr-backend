@@ -71,7 +71,7 @@ downscaling cancels it.
 | `ANTHROPIC_API_KEY` | no | Enables reader 1 (best quality, handwriting). |
 | `GEMINI_API_KEY` | no | Free key from aistudio.google.com/apikey. Reads handwriting; tried after Claude and before Google Vision, and also reads food labels and diet charts. On the free tier Google may use submitted images to improve its products. |
 | `GOOGLE_OAUTH_CLIENT_IDS` | no | Comma-separated Google OAuth client IDs (iOS, Android, web) that Google sign-in tokens may be issued to. Without it, Google sign-in is off. |
-| `GEMINI_MODEL` | no | Comma-separated models to try in order. Defaults to `gemini-flash-latest,gemini-3.5-flash-lite`. Prescriptions, medicine packs and lab reports also try `gemini-helium` after the first. |
+| `GEMINI_MODEL` | no | Comma-separated models to try in order. Defaults to `gemini-flash-latest,gemini-3.5-flash-lite`. Prescriptions, medicine packs and lab reports also try `gemini-helium`: at the same time when the first has not answered in 10 s, and the first good answer is used. |
 | `GEMINI_THINKING` | no | `low`, `medium` or `high` (default) for calls without a level of their own. Food, labels and the Scan tab's first look always use `low`; prescriptions, medicine packs and lab reports always use `high`. |
 | `GEMINI_QUICK_SHARE` | no | How many of the first model's requests in a day food, labels, voice and questions may take before they start with the next model instead (default `12` of the free tier's 20). The rest are kept for prescriptions, medicine packs and lab reports. Set it high on a paid key. |
 | `PHOTOS_PER_PERSON` / `PHOTOS_PER_DAY` | no | Photos one account may have read in a day, and all accounts together. Default `20` and `50`. |

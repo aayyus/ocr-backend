@@ -56,7 +56,7 @@ const BACKUP_MS = 25000;
 // answering at all while the small one read the same meal in two seconds.
 const QUICK_WAIT_MS = 10000;
 const QUICK = { thinking: 'low', firstWaitMs: QUICK_WAIT_MS };
-const CAREFUL = { thinking: 'high', careful: true, timeoutMs: 60000, models: [...new Set([MODELS[0], 'gemini-helium', ...MODELS])] };
+const CAREFUL = { thinking: 'high', careful: true, timeoutMs: 60000, totalMs: 120000, models: [...new Set([MODELS[0], 'gemini-helium', ...MODELS])] };
 
 // The first model answers 20 requests a day on the free tier, and a refused
 // one counts too. Food, labels, voice and questions may put it first only for
@@ -66,6 +66,10 @@ const QUICK_SHARE = (() => {
   const n = Number(process.env.GEMINI_QUICK_SHARE);
   return process.env.GEMINI_QUICK_SHARE && Number.isFinite(n) && n >= 0 ? n : 12;
 })();
+
+// A careful read does not sit out a first model that may never answer: past
+// this, the next full-size model is asked as well and the first answer counts.
+const SECOND_AFTER_MS = 10000;
 
 // What each model said last. One that is full or busy is left alone for a
 // while: every attempt uploads the photo again and counts against the day.
@@ -480,8 +484,9 @@ async function callModel(model, jpeg, prompt, opts) {
 }
 
 /** One generateContent call to one model. */
-async function callModelOnce(model, jpeg, prompt, { json, schema, thinking, timeoutMs = TIMEOUT_MS }) {
+async function callModelOnce(model, jpeg, prompt, { json, schema, thinking, timeoutMs = TIMEOUT_MS, signal }) {
   const controller = new AbortController();
+  signal?.addEventListener('abort', () => controller.abort(), { once: true });
   const timer = setTimeout(() => controller.abort(), timeoutMs);
   const level = levelFor(model, thinking);
   const started = Date.now();
@@ -540,7 +545,7 @@ async function callModelOnce(model, jpeg, prompt, { json, schema, thinking, time
     }
     return { ok: true, text, model };
   } catch (err) {
-    log(err.name === 'AbortError' ? 'timed out' : 'failed');
+    log(signal?.aborted ? 'was stopped, another model answered,' : err.name === 'AbortError' ? 'timed out' : 'failed');
     return {
       ok: false,
       status: err.name === 'AbortError' ? 408 : 0,
@@ -573,23 +578,18 @@ async function generate(input, prompt, json, opts = {}) {
   const all = opts.models || MODELS;
   const models = inOrder(all, opts).filter(m => !shared?.hung.has(m));
   let tried = 0;
-  for (const model of models) {
-    if (left() < 5000) { reasons.push(`${model} skipped: out of time`); break; }
-    // No time is kept back for a backup that is itself resting.
-    const backup = models[models.length - 1];
-    const last = model === backup || (resting.has(backup) && model === models[models.length - 2]);
+  const small = all[all.length - 1];
+
+  // One model's whole turn: ask, perhaps once more, and remember how it ended.
+  const turn = async (model, last, signal) => {
     // It was full or busy last time: one attempt is enough to find out.
     const probing = resting.has(model);
-    // Not enough time left for this one and the backup: go to the backup. That
-    // goes for the one in the middle, and for one asked during its rest after
-    // another has already been tried.
-    const middle = model !== all[0] && model !== all[all.length - 1];
-    if (!last && (middle || (probing && reasons.length)) && left() < 2 * BACKUP_MS) continue;
     const brief = opts.firstWaitMs && model === MODELS[0] && !last;
     const ask = () => callModel(model, jpeg, prompt, {
       json,
       schema: opts.schema,
       thinking: opts.thinking,
+      signal,
       timeoutMs: Math.min(brief ? opts.firstWaitMs : opts.timeoutMs || TIMEOUT_MS, last ? left() : Math.max(left() / 2, left() - BACKUP_MS)),
     });
     const began = Date.now();
@@ -599,11 +599,14 @@ async function generate(input, prompt, json, opts = {}) {
     // try on the same model, when there is time for it. One that took long to
     // say so is not worth that wait again while there are others to ask.
     const slow = Date.now() - began > 10000;
-    if (!result.ok && [500, 503, 504].includes(result.status) && !probing && left() > 20000 && (last || !slow)) {
+    if (!result.ok && [500, 503, 504].includes(result.status) && !probing && left() > 20000 && (last || !slow) && !signal?.aborted) {
       reasons.push(result.reason);
       await new Promise(resolve => setTimeout(resolve, RETRY_WAIT_MS));
+      if (signal?.aborted) return result;
       result = await ask();
     }
+    // Stopped because another model answered: that says nothing about this one.
+    if (signal?.aborted) return result;
     // Whatever went wrong, the next model still gets its turn: one can refuse
     // a request, or garble its answer, that another handles.
     learn(model, result);
@@ -613,6 +616,51 @@ async function generate(input, prompt, json, opts = {}) {
     // photo can still turn to it if the other full-size model fails.
     if (result.status === 408 && !brief) shared?.hung.add(model);
     reasons.push(result.reason);
+    return result;
+  };
+
+  // The first model, joined by the second if it is slow. The first good answer
+  // wins and the other is stopped. Resolves null when neither could read it.
+  const done = new Set();
+  const both = (first, second) => new Promise((resolve, reject) => {
+    const stop = new AbortController();
+    let running = 0;
+    const start = model => {
+      running += 1;
+      done.add(model);
+      turn(model, false, stop.signal).then(result => {
+        running -= 1;
+        if (stop.signal.aborted) return;
+        if (result.ok || !running) {
+          clearTimeout(timer);
+          stop.abort();
+          resolve(result.ok ? result : null);
+        }
+      }, reject);
+    };
+    const timer = setTimeout(() => start(second), SECOND_AFTER_MS);
+    start(first);
+  });
+
+  for (const [i, model] of models.entries()) {
+    if (done.has(model)) continue;
+    if (left() < 5000) { reasons.push(`${model} skipped: out of time`); break; }
+    // No time is kept back for a backup that is itself resting.
+    const backup = models[models.length - 1];
+    const last = model === backup || (resting.has(backup) && model === models[models.length - 2]);
+    // Not enough time left for this one and the backup: go to the backup. That
+    // goes for the one in the middle, and for one asked during its rest after
+    // another has already been tried.
+    const middle = model !== all[0] && model !== small;
+    if (!last && (middle || (resting.has(model) && reasons.length)) && left() < 2 * BACKUP_MS) continue;
+    const second = models[i + 1];
+    if (opts.careful && i === 0 && second && second !== small && !resting.has(second) && left() >= SECOND_AFTER_MS + 2 * BACKUP_MS) {
+      const result = await both(model, second);
+      if (result) return result;
+      continue;
+    }
+    const result = await turn(model, last);
+    if (result.ok) return result;
   }
   const none = all.some(m => shared?.hung.has(m)) ? 'every model already timed out' : 'every model is full or busy for now';
   const limit = usedUp(all);

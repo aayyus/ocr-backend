@@ -623,8 +623,9 @@ const sendUsedUp = (res, kind, limit) => sendLimit(res, { kind, scope: 'google',
 app.post('/upload', authenticateToken, (req, res) => {
   // One time limit for all the models, so a finished reading, or the text
   // fallback after them (it can take a minute more), gets back inside the app's
-  // 180 s. Set in here: multer's callback loses a limit set outside it.
-  upload.single('image')(req, res, err => gemini.withDeadline(100000, async () => {
+  // 180 s. A medicine has no text fallback, so its models get 20 s more: enough
+  // for the second full-size one after the first hangs. Set in here: multer's callback loses a limit set outside it.
+  upload.single('image')(req, res, err => gemini.withDeadline(req.body?.kind === 'medicine' ? 120000 : 100000, async () => {
     if (err instanceof multer.MulterError && err.code === 'LIMIT_FILE_SIZE') {
       return res.status(413).json({ error: 'File too large. Max size is 10MB.' });
     } else if (err) {
